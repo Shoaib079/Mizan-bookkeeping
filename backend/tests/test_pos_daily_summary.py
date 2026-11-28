@@ -344,7 +344,7 @@ def test_confirm_posting_rejected_when_date_already_posted(
                 actor_id=ACTOR_ID,
             ),
         )
-    assert "already exists" in str(exc_info.value)
+    assert "already exist" in str(exc_info.value)
 
     with entity_context(db_session, entity_id):
         posted_count = db_session.scalar(
@@ -355,10 +355,10 @@ def test_confirm_posting_rejected_when_date_already_posted(
     assert posted_count == 1
 
 
-def test_db_partial_unique_index_blocks_second_posted(
+def test_db_partial_unique_index_blocks_second_posted_same_side(
     db_session, client, pos_summary_setup
 ) -> None:
-    """DB partial unique index — concurrent/race path cannot leave two posted rows."""
+    """DB per-side unique indexes — race path cannot leave two posted cash sides."""
     entity_id = pos_summary_setup["entity_id"]
     drawer = pos_summary_setup["drawer"]
     sales_date = date(2026, 6, 22)
@@ -387,6 +387,8 @@ def test_db_partial_unique_index_blocks_second_posted(
             cash_kurus=50_000,
             card_kurus=50_000,
             total_kurus=100_000,
+            confirmed_cash_kurus=50_000,
+            confirmed_card_kurus=50_000,
             extraction_payload={"source": "test"},
         )
         db_session.add(rogue)
@@ -449,7 +451,7 @@ def test_second_summary_same_date_cannot_double_post(
     )
     assert confirm_second.status_code == 422
     assert "22.06" in confirm_second.json()["detail"]
-    assert "already exists" in confirm_second.json()["detail"]
+    assert "already exist" in confirm_second.json()["detail"]
 
     with entity_context(db_session, entity_id):
         revenue_credit = int(

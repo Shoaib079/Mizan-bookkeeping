@@ -21,8 +21,8 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Delete restaurant on Backups only (`v0.settings-delete-on-backups`) |
-| **Last tag** | `v0.settings-delete-on-backups` |
+| **Last completed slice** | Same-day cash + card sales (`v0.same-day-cash-card-sales`) |
+| **Last tag** | `v0.same-day-cash-card-sales` |
 | **Unpushed** | no |
 | **Active slice** | — |
 | **Next up** | Optional: full-screen command search |

@@ -12,6 +12,10 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { ValidationHint } from "@/components/ui/validation-hint";
 import { RecordingForBanner } from "@/components/forms/recording-for-banner";
 import { apiFetch } from "@/lib/api";
+import {
+  draftMissingSideWarnings,
+  postedSidesFromSummaries,
+} from "@/lib/daily-sales-side-warnings";
 import { useSubmitIdempotency } from "@/lib/use-submit-idempotency";
 import { isEntitySettingEnabled } from "@/lib/entity-settings";
 import { defaultMainDrawerId } from "@/lib/load-money-accounts";
@@ -26,6 +30,7 @@ type MoneyAccount = { id: string; name: string; account_kind?: string };
 type ManualDailySalesResponse = {
   status: string;
   review_reason: string | null;
+  warnings?: string[];
 };
 
 type Props = {
@@ -59,6 +64,9 @@ export function ManualDailySalesForm({
   const [error, setError] = useState<string | null>(null);
   const [showSalesHint, setShowSalesHint] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [dayWarnings, setDayWarnings] = useState<string[]>([]);
+  const [cashAlreadyPosted, setCashAlreadyPosted] = useState(false);
+  const [cardAlreadyPosted, setCardAlreadyPosted] = useState(false);
 
   const loadOptions = useCallback(async () => {
     if (!entityId) return;
@@ -82,12 +90,58 @@ export function ManualDailySalesForm({
     else if (accountsRes.items[0]) setMoneyAccountId(accountsRes.items[0].id);
   }, [entityId]);
 
+  const loadDaySides = useCallback(
+    async (isoDate: string) => {
+      if (!entityId || !isoDate) {
+        setCashAlreadyPosted(false);
+        setCardAlreadyPosted(false);
+        setDayWarnings([]);
+        return;
+      }
+      const listing = await apiFetch<{
+        items: Array<{
+          status: string;
+          cash_kurus: number;
+          card_kurus: number;
+          confirmed_cash_kurus?: number | null;
+          confirmed_card_kurus?: number | null;
+        }>;
+      }>(
+        `/entities/${entityId}/pos/daily-summaries?from=${encodeURIComponent(isoDate)}&to=${encodeURIComponent(isoDate)}&status=posted&limit=20`,
+      );
+      const sides = postedSidesFromSummaries(listing.items);
+      setCashAlreadyPosted(sides.cashPosted);
+      setCardAlreadyPosted(sides.cardPosted);
+      setDayWarnings(
+        draftMissingSideWarnings({
+          cashText: sides.cashPosted ? "1" : "",
+          cardText: sides.cardPosted ? "1" : "",
+          cashKurus: sides.cashPosted ? 1 : 0,
+          cardKurus: sides.cardPosted ? 1 : 0,
+        }),
+      );
+    },
+    [entityId],
+  );
+
   useEffect(() => {
     if (open) {
       setDateText(todayTrDate());
       void loadOptions().catch(() => undefined);
     }
   }, [open, loadOptions]);
+
+  useEffect(() => {
+    if (!open) return;
+    const iso = parseTrDate(dateText);
+    if (!iso) {
+      setCashAlreadyPosted(false);
+      setCardAlreadyPosted(false);
+      setDayWarnings([]);
+      return;
+    }
+    void loadDaySides(iso).catch(() => undefined);
+  }, [open, dateText, loadDaySides]);
 
   const cashKurus = parseTryToKurus(cashText) ?? 0;
   const cardKurus = parseTryToKurus(cardText) ?? 0;
@@ -100,6 +154,13 @@ export function ManualDailySalesForm({
     zReportKurus !== null &&
     zReportKurus > 0 &&
     cardKurus !== zReportKurus;
+  const draftWarnings = draftMissingSideWarnings({
+    cashText,
+    cardText,
+    cashKurus,
+    cardKurus,
+  });
+  const sideWarnings = [...new Set([...dayWarnings, ...draftWarnings])];
   const submitBlocked = totalKurus <= 0 || !moneyAccountId;
   const dirty =
     open &&
@@ -122,6 +183,14 @@ export function ManualDailySalesForm({
     }
     if (totalKurus <= 0) {
       setError("Enter cash and/or card sales.");
+      return;
+    }
+    if (cashKurus > 0 && cashAlreadyPosted) {
+      setError("Cash sales for this day already exist");
+      return;
+    }
+    if (cardKurus > 0 && cardAlreadyPosted) {
+      setError("Card sales for this day already exist");
       return;
     }
     setSubmitting(true);
@@ -173,10 +242,15 @@ export function ManualDailySalesForm({
 
       if (!embedded) onClose();
       onSaved?.();
-      toast("Daily sales posted");
+      const warningNote =
+        result.warnings && result.warnings.length > 0
+          ? ` — ${result.warnings[0]}`
+          : "";
+      toast(`Daily sales posted${warningNote}`);
       setCashText("");
       setCardText("");
       setZReportText("");
+      void loadDaySides(salesDate).catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -251,6 +325,11 @@ export function ManualDailySalesForm({
             {formatTry(cardKurus)}). The day will route to Needs Review.
           </ValidationHint>
         )}
+        {sideWarnings.map((warning) => (
+          <ValidationHint key={warning} variant="warning">
+            {warning}
+          </ValidationHint>
+        ))}
         <CashDrawerPicker
           id="sales-drawer"
           accounts={cashAccounts}

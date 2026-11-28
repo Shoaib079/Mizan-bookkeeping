@@ -51,7 +51,11 @@ def post_day_closeout(
 
     try:
         daily_summary_service.assert_sales_date_available(
-            session, entity_id, payload.sales_date
+            session,
+            entity_id,
+            payload.sales_date,
+            cash_kurus=payload.cash_kurus,
+            card_kurus=payload.card_kurus,
         )
     except daily_summary_service.PosDailySummaryConfirmError as exc:
         raise DayCloseoutError(str(exc)) from exc

@@ -334,4 +334,4 @@ def test_alembic_single_head() -> None:
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
     assert len(heads) == 1, f"expected one Alembic head, got {heads}"
-    assert heads[0] == "098_statement_bounce_pairs"
+    assert heads[0] == "099_pos_daily_summary_side_unique"

@@ -1,3 +1,13 @@
+## 2026-11-28 — Same-day cash + card sales sides (owner product ask)
+
+**Choice:** A business day may have **one posted cash side and one posted card side** for POS / manual daily sales. They may be recorded in separate posts (cash-only then card-only, or vice versa). A second post of a side that already has amount > 0 is blocked. Soft warning when the other side is still missing — never blocks. Correct / void paths unchanged (no new edit-after-post).
+
+**Why (owner):** After recording only cash for a day, they could not add card for the same day (and vice versa) — Phase 6 treated any second posted summary as a duplicate day.
+
+**Supersedes:** Phase 6 “at most one posted POS daily summary per `(entity_id, summary_date)`” uniqueness granularity (`uq_pos_daily_summaries_entity_date_posted`). Anti-double-record intent kept, scoped per side. Migration `099`.
+
+**GL:** Unchanged — cash still `Dr cash / Cr 4000`; card still `Dr 1400 / Cr 4000`; complementary posts simply add the missing leg.
+
 ## 2026-08-24 — Button colours match sticker language (accepted-live)
 
 **Choice:** Shared `Button` colours are **accepted-live everywhere**:
