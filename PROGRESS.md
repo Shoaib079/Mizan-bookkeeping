@@ -22,8 +22,8 @@
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
 | **Last completed slice** | Same-day cash + card sales (`v0.same-day-cash-card-sales`) |
-| **Last tag** | `v0.same-day-cash-card-sales` |
-| **Unpushed** | no |
+| **Last tag** | `v0.same-day-cash-card-sales` (local; push blocked — GitHub auth) |
+| **Unpushed** | yes — branch `cursor/same-day-cash-card-sales-899d` + tag need `git push` |
 | **Active slice** | — |
 | **Next up** | Optional: full-screen command search |
 | **Exact next action** | Owner decide next UX slice |
