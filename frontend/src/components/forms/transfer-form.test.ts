@@ -34,12 +34,14 @@ describe("transfer money account kinds", () => {
 });
 
 describe("TransferForm account loading (source)", () => {
-  it("loads cash+bank via shared helper — not the unfiltered accounts list", () => {
+  it("loads cash drawers only — bank transfers belong to statement classify", () => {
     const source = sourceDeclaring("TransferForm");
-    expect(source).toContain("loadBankAndCashAccounts");
+    expect(source).toContain("loadCashAccounts(entityId)");
     expect(source).toContain("mainTillAccount(items)");
     expect(source).toContain("cashHomeReferenceAccount(items)");
+    expect(source).not.toContain("loadBankAndCashAccounts");
     expect(source).not.toContain("/banking/accounts?limit=100");
+    expect(source).not.toMatch(/account_kind=bank/);
     expect(source).not.toMatch(/account_kind=foreign_currency/);
     expect(source).not.toMatch(/account_kind=credit_card/);
   });
@@ -47,11 +49,11 @@ describe("TransferForm account loading (source)", () => {
   it("mutation: switching TransferForm back to unfiltered fetch goes red", () => {
     const source = sourceDeclaring("TransferForm");
     const broken = source.replace(
-      "loadBankAndCashAccounts(entityId)",
+      "loadCashAccounts(entityId)",
       'apiFetch(`/entities/${entityId}/banking/accounts?limit=100`)',
     );
-    expect(broken).not.toContain("loadBankAndCashAccounts(entityId)");
-    expect(source).toContain("loadBankAndCashAccounts(entityId)");
+    expect(broken).not.toContain("loadCashAccounts(entityId)");
+    expect(source).toContain("loadCashAccounts(entityId)");
   });
 
   it("offers one-tap swap direction control", () => {

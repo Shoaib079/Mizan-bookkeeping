@@ -17,9 +17,8 @@ import { useSubmitIdempotency } from "@/lib/use-submit-idempotency";
 import { useToast } from "@/lib/toast";
 import {
   cashHomeReferenceAccount,
-  filterTransferMoneyAccounts,
   formatMoneyAccountOptionLabel,
-  loadBankAndCashAccounts,
+  loadCashAccounts,
   mainTillAccount,
   type MoneyAccountOption,
 } from "@/lib/load-money-accounts";
@@ -68,10 +67,8 @@ export function TransferForm({
 
   const loadAccounts = useCallback(async () => {
     if (!entityId) return;
-    // Cash + bank only — FX wallets and credit cards are not transfer endpoints.
-    const items = filterTransferMoneyAccounts(
-      await loadBankAndCashAccounts(entityId),
-    );
+    // Record transfer is cash-drawer only; bank transfers are statement-driven.
+    const items = await loadCashAccounts(entityId);
     const mainCash = mainTillAccount(items);
     const homeCash = cashHomeReferenceAccount(items);
     const pair =
