@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Staff pay month/staff refresh salary (`v0.staff-payment-month-salary-refresh`).** After draft-persist (#13), changing pay month or staff kept the previous period’s salary in the field so the new month never prefills. Now period salary + net-to-pay clear and reload for the new context; note, extra days, and funding still stay.
+
 - **Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`).** Changing payment date, pay month, or staff member while Pay salary is open no longer clears salary, cash, extra days, note, or funding picks. Full reset only on closed→open (and after a successful post). Period status still reloads for the new context; empty cash still prefills net-to-pay. Also unblocked vitest after transaction-peek: staff/partner/supplier render tests mock `useOpenJournalPeek`; peek-everywhere guard uses `sourceDeclaring`.
 
 - **Staff advance display quiet (ZAI-13).** Zero-net auto-settle rows read “Cleared against advance” (not “Advance applied” with Amount 0 ghost copy). Dropped forever “incl. from/held as advance” microcopy on ledger rows. Delivery hub labels GL clearing vs platform remainder and explains when they differ.

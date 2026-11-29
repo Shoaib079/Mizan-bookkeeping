@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`) |
-| **Last tag** | `v0.staff-payment-draft-persist` (pending push) |
-| **Unpushed** | yes — `cursor/staff-payment-draft-persist-899d` |
-| **Active slice** | — |
-| **Next up** | Owner merges PR |
-| **Exact next action** | Await merge |
-| **Gate** | Done locally — PR open |
+| **Last completed slice** | Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`, #13) |
+| **Last tag** | `v0.staff-payment-draft-persist` |
+| **Unpushed** | yes — `cursor/staff-payment-month-salary-refresh-899d` |
+| **Active slice** | Staff pay month/staff salary refresh |
+| **Next up** | Owner merges refresh PR |
+| **Exact next action** | Push + open PR |
+| **Gate** | Verify |

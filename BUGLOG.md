@@ -8,7 +8,7 @@ Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
 **Root cause:** (1) Open-reset `useEffect` depended on `paymentDate`, so parent date edits re-ran the full draft wipe while the dialog stayed open. (2) Employee/period context change cleared salary, cash, extra days, and TRY cost, then cash prefill overwrote any remaining cash amount.
 
-**Fix:** One-shot open session (`shouldInitStaffSalaryOpenSession`) — wipe only on closed→open. Context change reloads period status only. Cash prefill only when the field is empty (`shouldPrefillStaffSalaryCash`).
+**Fix:** One-shot open session (`shouldInitStaffSalaryOpenSession`) — wipe only on closed→open. On staff/month change, clear period-derived salary/cash so the new month prefills (`staffSalaryPeriodAmountResetOnContextChange`); keep note, extra days, and funding. Cash prefill only when empty (`shouldPrefillStaffSalaryCash`).
 
 **Guarding tests:** `staff-salary-payment-open.test.ts` (helpers + hook source guard).
 
