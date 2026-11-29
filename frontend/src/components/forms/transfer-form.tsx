@@ -183,16 +183,6 @@ export function TransferForm({
             placeholder="From account…"
           />
         </div>
-        <div>
-          <Label htmlFor="xfer-to">To</Label>
-          <Combobox
-            id="xfer-to"
-            value={toId}
-            onValueChange={setToId}
-            options={accountOptions}
-            placeholder="To account…"
-          />
-        </div>
         <Button
           type="button"
           variant="secondary"
@@ -204,6 +194,16 @@ export function TransferForm({
           <ArrowUpDown className="mr-2 size-4" />
           Swap direction
         </Button>
+        <div>
+          <Label htmlFor="xfer-to">To</Label>
+          <Combobox
+            id="xfer-to"
+            value={toId}
+            onValueChange={setToId}
+            options={accountOptions}
+            placeholder="To account…"
+          />
+        </div>
         {sameAccount && (
           <ValidationHint>From and to accounts must be different.</ValidationHint>
         )}
