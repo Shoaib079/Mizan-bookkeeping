@@ -2,6 +2,16 @@
 
 Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
+## 2026-11-29 — Staff ledger “Advance applied” with Amount 0,00 (ghost advance)
+
+**Symptom:** After auto-settle, ledger showed Type “Advance applied”, description “… from advance — no cash”, Amount **0,00**, balance unchanged — while sticker had no advance held (Yasir Khan Oct 30).
+
+**Root cause:** UI grouped salary −X + ADVANCE_APPLIED +X into one zero-net row and labelled it like a live advance; permanent “incl. from/held as advance” microcopy on ordinary pays added noise.
+
+**Fix:** Display-only — Type/description “Cleared against advance” / “Salary settled against advance (no cash)”; drop forever composition microcopy (preview keeps the live math). Delivery: name GL clearing vs platform remainder + bridge when they differ.
+
+**Guarding tests:** `staff-ledger-labels.test.ts` (labels + source quiet guard).
+
 ## 2026-11-29 — Cash / partner salary still stamped one dialog month (A2b)
 
 **Symptom:** Same family as apply-advance: paying in a later month cleared older owed on the books while `period_paid` absorbed the full amount into the dialog month (or left an older month “open”).

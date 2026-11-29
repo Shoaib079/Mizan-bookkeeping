@@ -23,9 +23,13 @@ import {
 } from "@/lib/mobile-ledger-card";
 import { formatTrDate } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { extraDaysLabel, salaryPeriodLabel } from "@/lib/staff-ledger-labels";
+import {
+  extraDaysLabel,
+  salaryPeriodLabel,
+  staffDisplayDescription,
+  staffDisplayTypeLabel,
+} from "@/lib/staff-ledger-labels";
 import type { StaffDisplayRow } from "@/lib/staff-ledger-display";
-import { staffMovementLabels } from "@/lib/subledger-labels";
 import type { EntryActions } from "@/lib/use-entry-actions";
 import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
@@ -78,17 +82,11 @@ export function StaffDetailLedger({
 }: Props) {
   const { openJournalPeek } = useOpenJournalPeek();
 
-  const typeLabel = (group: StaffDisplayRow<StaffLedgerEntry>) => {
-    const entry = group.primary;
-    if (group.isAdvanceOffset) return "Advance applied";
-    return staffMovementLabels[entry.movement_type] ?? entry.movement_type;
-  };
+  const typeLabel = (group: StaffDisplayRow<StaffLedgerEntry>) =>
+    staffDisplayTypeLabel(group.primary.movement_type, group.isAdvanceOffset);
 
-  const descriptionLabel = (group: StaffDisplayRow<StaffLedgerEntry>) => {
-    const entry = group.primary;
-    if (group.isAdvanceOffset) return "Advance applied to salary";
-    return entry.description;
-  };
+  const descriptionLabel = (group: StaffDisplayRow<StaffLedgerEntry>) =>
+    staffDisplayDescription(group.primary.description, group.isAdvanceOffset);
 
   return (
     <DetailSection title="Ledger">
@@ -216,19 +214,8 @@ export function StaffDetailLedger({
               </DataTableCell>
               <DataTableCell>
                 {descriptionLabel(group)}
-                {group.advanceAppliedMinor > 0 && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {group.isAdvanceOffset
-                      ? `${formatMinorAmount(group.advanceAppliedMinor)} from advance — no cash`
-                      : `incl. ${formatMinorAmount(group.advanceAppliedMinor)} from advance`}
-                  </span>
-                )}
-                {group.advanceCreatedMinor > 0 && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    incl. {formatMinorAmount(group.advanceCreatedMinor)} held as
-                    advance
-                  </span>
-                )}
+                {/* Composition of cash vs advance belongs on the pay preview,
+                    not as permanent microcopy on every historical row. */}
                 {entry.was_corrected && (
                   <span className="ml-2">
                     <EditedBadge />
