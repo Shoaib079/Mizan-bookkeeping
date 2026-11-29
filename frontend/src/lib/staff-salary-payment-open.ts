@@ -62,3 +62,17 @@ export function shouldInitStaffSalaryOpenSession(
 export function shouldPrefillStaffSalaryCash(cashText: string): boolean {
   return cashText.trim() === "";
 }
+
+/**
+ * On staff/month change: refresh period-derived amounts (salary + cash) so the
+ * new month's salary shows; keep note / extra days / funding as typed draft.
+ */
+export function staffSalaryPeriodAmountResetOnContextChange(args: {
+  defaultCashMinor?: number;
+  lockCashAmount: boolean;
+}): { clearSalary: boolean; clearCash: boolean } {
+  return {
+    clearSalary: true,
+    clearCash: args.defaultCashMinor == null && !args.lockCashAmount,
+  };
+}

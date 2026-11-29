@@ -27,6 +27,7 @@ import {
   shouldPrefillStaffSalaryCash,
   staffSalaryInitialCashText,
   staffSalaryOpenPeriod,
+  staffSalaryPeriodAmountResetOnContextChange,
   staffSalaryPeriodFromIso,
 } from "@/lib/staff-salary-payment-open";
 import {
@@ -266,11 +267,21 @@ export function useStaffSalaryPayment(args: StaffSalaryPaymentArgs) {
     const contextKey = `${employeeId}:${payCurrency}:${year}:${month}`;
     if (loadedContextRef.current === contextKey) return;
     loadedContextRef.current = contextKey;
-    // Reload period status for the new staff/month; keep typed amounts/notes.
+    // New month/staff → show that period's salary + net-to-pay. Keep note,
+    // extra days, and funding picks (those are not period-derived).
+    const reset = staffSalaryPeriodAmountResetOnContextChange({
+      defaultCashMinor,
+      lockCashAmount,
+    });
     cashPrefillRef.current = "";
+    if (reset.clearSalary) setSalaryText("");
+    if (reset.clearCash) setCashText("");
     setStatus(null);
     setError(null);
-  }, [employeeId, payCurrency, periodYear, periodMonth, open]);
+  }, [
+    defaultCashMinor, employeeId, lockCashAmount, open, payCurrency,
+    periodMonth, periodYear,
+  ]);
 
   useEffect(() => {
     if (!open) return;
