@@ -85,3 +85,13 @@ describe("Record payment panel", () => {
     expect(src).toContain("useState(0)");
   });
 });
+
+describe("Record Sale drawer target", () => {
+  it("posts to Main Drawer by default and hides drawer picker", () => {
+    const src = sourceDeclaring("ManualDailySalesForm");
+    expect(src).toContain("defaultMainDrawerId");
+    expect(src).toContain("money_account_id: moneyAccountId");
+    expect(src).not.toContain("CashDrawerPicker");
+    expect(src).not.toContain("sales-drawer");
+  });
+});
