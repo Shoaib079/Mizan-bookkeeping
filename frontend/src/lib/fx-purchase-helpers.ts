@@ -19,6 +19,28 @@ export function computeTryCostKurusFromRate(
   return Math.round((nativeQuantity * rateKurus) / 100);
 }
 
+/** Rate (TRY kuruş per 1.00 foreign) from foreign amount + TRY total.
+ *
+ * Inverse of `computeTryCostKurusFromRate` so filling Amount + TRY paid can
+ * fill Rate — the path owners use when they know what they paid, not the rate.
+ */
+export function computeRateKurusFromNativeAndTry(
+  nativeText: string,
+  tryCostText: string,
+): number | null {
+  const nativeQuantity = parseFxNative(nativeText);
+  const tryCostKurus = parseTryToKurus(tryCostText);
+  if (
+    nativeQuantity === null ||
+    tryCostKurus === null ||
+    nativeQuantity <= 0 ||
+    tryCostKurus <= 0
+  ) {
+    return null;
+  }
+  return Math.round((tryCostKurus * 100) / nativeQuantity);
+}
+
 /** Blank description → null for API; backend applies a ledger fallback. */
 export function fxPurchaseDescriptionForApi(description: string): string | null {
   const trimmed = description.trim();
@@ -34,6 +56,7 @@ export type FxAmountFieldState = {
   rateText: string;
   tryCostText: string;
   tryCostTouched: boolean;
+  rateTouched: boolean;
 };
 
 export function clearFxAmountFieldsOnCurrencySwitch(): FxAmountFieldState {
@@ -42,6 +65,7 @@ export function clearFxAmountFieldsOnCurrencySwitch(): FxAmountFieldState {
     rateText: "",
     tryCostText: "",
     tryCostTouched: false,
+    rateTouched: false,
   };
 }
 

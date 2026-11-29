@@ -94,6 +94,34 @@ def test_repeated_key_returns_original_response_no_second_record(
     assert records[0].idempotency_key == key
 
 
+def test_failed_request_same_key_allows_corrected_retry(
+    db_session,
+    client: TestClient,
+    idempotency_setup,
+    monkeypatch,
+) -> None:
+    """4xx must not glue to the key — owner fixes the form and posts again."""
+    monkeypatch.setattr(settings, "idempotency_enforcement", True)
+    entity_id = idempotency_setup["entity_id"]
+    key = str(uuid.uuid4())
+    url = f"/entities/{entity_id}/expenses"
+    headers = {"Idempotency-Key": key}
+
+    bad = _expense_payload(idempotency_setup)
+    bad["amount_kurus"] = 0
+    first = client.post(url, json=bad, headers=headers)
+    assert first.status_code >= 400
+
+    good = client.post(
+        url, json=_expense_payload(idempotency_setup), headers=headers
+    )
+    assert good.status_code == 201
+    assert _expense_count(db_session, entity_id) == 1
+    records = db_session.scalars(select(IdempotencyRecord)).all()
+    assert len(records) == 1
+    assert records[0].status_code == 201
+
+
 def test_different_keys_same_payload_both_succeed(
     db_session,
     client: TestClient,

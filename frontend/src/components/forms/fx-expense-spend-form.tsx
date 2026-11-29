@@ -110,6 +110,7 @@ export function FxExpenseSpendForm({
       onClose();
       setNativeText("");
     } catch (err) {
+      submitIdempotency.failSubmit();
       setError(err instanceof Error ? err.message : "Spend failed");
     } finally {
       setSubmitting(false);

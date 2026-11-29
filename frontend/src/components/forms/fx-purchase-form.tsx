@@ -18,6 +18,7 @@ import { useEntity } from "@/lib/entity-context";
 import { parseFxNative } from "@/lib/fx-money";
 import {
   clearFxAmountFieldsOnCurrencySwitch,
+  computeRateKurusFromNativeAndTry,
   computeTryCostKurusFromRate,
   fxPurchaseDescriptionForApi,
 } from "@/lib/fx-purchase-helpers";
@@ -51,6 +52,7 @@ export function FxPurchaseFormFields({
   const [rateText, setRateText] = useState("");
   const [tryCostText, setTryCostText] = useState("");
   const [tryCostTouched, setTryCostTouched] = useState(false);
+  const [rateTouched, setRateTouched] = useState(false);
   const [dateText, setDateText] = useState(() => todayTrDate());
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function FxPurchaseFormFields({
     setRateText(cleared.rateText);
     setTryCostText(cleared.tryCostText);
     setTryCostTouched(cleared.tryCostTouched);
+    setRateTouched(cleared.rateTouched);
   }, [fxAccountId]);
 
   useEffect(() => {
@@ -96,6 +99,13 @@ export function FxPurchaseFormFields({
     if (computed === null) return;
     setTryCostText(formatKurus(computed));
   }, [nativeText, rateText, tryCostTouched]);
+
+  useEffect(() => {
+    if (rateTouched) return;
+    const computed = computeRateKurusFromNativeAndTry(nativeText, tryCostText);
+    if (computed === null) return;
+    setRateText(formatKurus(computed));
+  }, [nativeText, tryCostText, rateTouched]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -144,8 +154,10 @@ export function FxPurchaseFormFields({
       setRateText("");
       setTryCostText("");
       setTryCostTouched(false);
+      setRateTouched(false);
       setDescription("");
     } catch (err) {
+      submitIdempotency.failSubmit();
       setError(err instanceof Error ? err.message : "Purchase failed");
     } finally {
       setSubmitting(false);
@@ -179,7 +191,10 @@ export function FxPurchaseFormFields({
           id="fx-buy-rate"
           placeholder="e.g. 34,50"
           value={rateText}
-          onChange={setRateText}
+          onChange={(value) => {
+            setRateTouched(true);
+            setRateText(value);
+          }}
         />
       </div>
       <div>

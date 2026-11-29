@@ -23,8 +23,8 @@
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
 | **Last completed slice** | Delete restaurant on Backups only (`v0.settings-delete-on-backups`) |
 | **Last tag** | `v0.settings-delete-on-backups` |
-| **Unpushed** | no |
-| **Active slice** | — |
-| **Next up** | Optional: full-screen command search |
-| **Exact next action** | Owner decide next UX slice |
-| **Gate** | Idle |
+| **Unpushed** | yes — `cursor/form-retry-fx-calc-899d` |
+| **Active slice** | Form retry + FX calc |
+| **Next up** | Push/PR → CI |
+| **Exact next action** | Open PR to main |
+| **Gate** | Verify |

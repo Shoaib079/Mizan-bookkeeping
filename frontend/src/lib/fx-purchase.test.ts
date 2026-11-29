@@ -44,6 +44,7 @@ describe("FX unified Add hub", () => {
     expect(conversion).toContain("fx-conv-rate");
     expect(conversion).toContain("You will receive");
     expect(conversion).toContain("computeTryCostKurusFromRate");
+    expect(conversion).toContain("computeRateKurusFromNativeAndTry");
     expect(spend).toContain("Amount ({currency})");
   });
 
@@ -61,11 +62,14 @@ describe("FX unified Add hub", () => {
 });
 
 describe("FX purchase form", () => {
-  it("auto-fills TRY from amount × rate until TRY is edited", async () => {
+  it("auto-fills TRY from amount × rate and rate from amount × TRY", async () => {
     const form = sourceDeclaring("FxPurchaseForm");
     expect(form).toContain("computeTryCostKurusFromRate");
+    expect(form).toContain("computeRateKurusFromNativeAndTry");
     expect(form).toContain("tryCostTouched");
+    expect(form).toContain("rateTouched");
     expect(form).toContain("fx-buy-rate");
+    expect(form).toContain("failSubmit");
   });
 
   it("submits optional blank description as null", async () => {

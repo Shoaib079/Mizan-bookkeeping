@@ -2,6 +2,16 @@
 
 Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
+## 2026-11-29 — Corrected form submit stuck until refresh + FX rate blank
+
+**Symptom:** After a failed record, fixing fields and submitting again kept the same error until refresh. FX buy: amount + TRY paid did not fill rate.
+
+**Root cause:** Idempotency cached 4xx under the key; client reused that key. FX only computed TRY from amount×rate; typing TRY froze updates with no reverse rate.
+
+**Fix:** Store/replay only 2xx; ignore legacy cached errors. FX: `computeRateKurusFromNativeAndTry` + `rateTouched`; `failSubmit` on FX catch.
+
+**Guarding tests:** `test_failed_request_same_key_allows_corrected_retry`, `test_idempotency_success_only_cache.py`, `fx-purchase-helpers.test.ts`, `use-submit-idempotency.test.ts`.
+
 ## 2026-08-23 — App flickered every ~15 seconds (membership poll)
 
 **Symptom:** Whole UI flashed / flickered about every 15 seconds after the app was already loaded.
