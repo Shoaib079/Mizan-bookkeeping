@@ -21,8 +21,8 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Delete restaurant on Backups only (`v0.settings-delete-on-backups`) |
-| **Last tag** | `v0.settings-delete-on-backups` |
+| **Last completed slice** | Staff saved monthly salary (`v0.staff-monthly-salary`) |
+| **Last tag** | `v0.staff-monthly-salary` |
 | **Unpushed** | no |
 | **Active slice** | — |
 | **Next up** | Optional: full-screen command search |

@@ -1,3 +1,9 @@
+## 2026-11-29 — Staff saved monthly salary (owner product ask)
+
+**Choice:** `employees.monthly_salary_minor` (nullable integer, pay-currency minor units). Pay salary dialog prefills **Salary for this month** from it when the period has no accrual yet (and no typed override). Recording a period salary (cash or partner-funded) writes `period_salary_minor` back onto the employee. Staff list shows the saved amount. Editable on employee create/edit.
+
+**Why:** Owner should not retype the same monthly figure every month; changing it once should stick until changed again.
+
 ## 2026-08-24 — Button colours match sticker language (accepted-live)
 
 **Choice:** Shared `Button` colours are **accepted-live everywhere**:

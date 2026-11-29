@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
+import { parseFxNative } from "@/lib/fx-money";
+import { parseTryToKurus } from "@/lib/money";
+import { formatCashPrefill } from "@/lib/staff-salary";
 import { useSubmitIdempotency } from "@/lib/use-submit-idempotency";
 import { useEntity } from "@/lib/entity-context";
 import { useToast } from "@/lib/toast";
@@ -14,6 +17,7 @@ export type EmployeeRow = {
   id: string;
   name: string;
   pay_currency: string;
+  monthly_salary_minor: number | null;
   is_active: boolean;
   notes: string | null;
 };
@@ -24,6 +28,12 @@ type Props = {
   employee?: EmployeeRow | null;
   onSaved?: () => void;
 };
+
+function parseSalaryMinor(text: string, isTry: boolean): number | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  return isTry ? parseTryToKurus(trimmed) : parseFxNative(trimmed);
+}
 
 export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
   const { entityId } = useEntity();
@@ -36,6 +46,7 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
   const editing = Boolean(employee);
   const [name, setName] = useState("");
   const [payCurrency, setPayCurrency] = useState("TRY");
+  const [monthlySalaryText, setMonthlySalaryText] = useState("");
   const [notes, setNotes] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,8 +54,14 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    const currency = employee?.pay_currency ?? "TRY";
     setName(employee?.name ?? "");
-    setPayCurrency(employee?.pay_currency ?? "TRY");
+    setPayCurrency(currency);
+    setMonthlySalaryText(
+      employee?.monthly_salary_minor != null && employee.monthly_salary_minor > 0
+        ? formatCashPrefill(employee.monthly_salary_minor, currency === "TRY")
+        : "",
+    );
     setNotes(employee?.notes ?? "");
     setIsActive(employee?.is_active ?? true);
     setError(null);
@@ -54,6 +71,12 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
     event.preventDefault();
     if (!entityId) {
       setError("Select a restaurant in the sidebar first.");
+      return;
+    }
+    const isTry = (editing ? employee?.pay_currency : payCurrency) === "TRY";
+    const salaryMinor = parseSalaryMinor(monthlySalaryText, Boolean(isTry));
+    if (monthlySalaryText.trim() && (salaryMinor == null || salaryMinor <= 0)) {
+      setError("Enter a valid monthly salary, or leave it blank.");
       return;
     }
     setSubmitting(true);
@@ -71,6 +94,7 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
               name,
               notes: notes || null,
               is_active: isActive,
+              ...(salaryMinor != null ? { monthly_salary_minor: salaryMinor } : {}),
             }),
           },
         );
@@ -85,6 +109,7 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
             name,
             pay_currency: payCurrency,
             notes: notes || null,
+            ...(salaryMinor != null ? { monthly_salary_minor: salaryMinor } : {}),
           }),
         });
         submitIdempotency.completeSubmit();
@@ -130,6 +155,18 @@ export function EmployeeForm({ open, onClose, employee, onSaved }: Props) {
             </Select>
           </div>
         )}
+        <div>
+          <Label htmlFor="emp-monthly-salary">
+            Monthly salary ({editing ? employee?.pay_currency : payCurrency})
+          </Label>
+          <Input
+            id="emp-monthly-salary"
+            value={monthlySalaryText}
+            onChange={(e) => setMonthlySalaryText(e.target.value)}
+            inputMode="decimal"
+            placeholder="Optional — prefills Pay salary"
+          />
+        </div>
         <div>
           <Label htmlFor="emp-notes">Notes (optional)</Label>
           <Input

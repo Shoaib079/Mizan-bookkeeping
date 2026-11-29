@@ -16,6 +16,7 @@ from app.features.ledger.schema import LedgerEntryActionsOut
 class EmployeeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=512)
     pay_currency: PayCurrency = PayCurrency.TRY
+    monthly_salary_minor: int | None = Field(default=None, gt=0)
     notes: str | None = Field(default=None, max_length=2048)
 
 
@@ -23,6 +24,7 @@ class EmployeeUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=512)
     notes: str | None = Field(default=None, max_length=2048)
     is_active: bool | None = None
+    monthly_salary_minor: int | None = Field(default=None, gt=0)
 
 
 class EmployeeRead(BaseModel):
@@ -31,6 +33,7 @@ class EmployeeRead(BaseModel):
     id: uuid.UUID
     name: str
     pay_currency: PayCurrency
+    monthly_salary_minor: int | None = None
     is_active: bool
     notes: str | None
     created_at: datetime

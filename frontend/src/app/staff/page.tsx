@@ -60,6 +60,14 @@ function StaffCardList({
             meta={
               <>
                 <span>{row.pay_currency}</span>
+                <span>
+                  {row.monthly_salary_minor != null && row.monthly_salary_minor > 0
+                    ? formatStaffBalanceMinor(
+                        row.monthly_salary_minor,
+                        row.pay_currency,
+                      )
+                    : "No saved salary"}
+                </span>
                 <StatusBadge status={row.is_active ? "active" : "inactive"} />
               </>
             }
@@ -99,6 +107,7 @@ function StaffTable({
         <tr>
           <DataTableHeaderCell>Name</DataTableHeaderCell>
           <DataTableHeaderCell>Pay currency</DataTableHeaderCell>
+          <DataTableHeaderCell align="right">Monthly salary</DataTableHeaderCell>
           <DataTableHeaderCell>Status</DataTableHeaderCell>
           <DataTableHeaderCell align="right">Balance</DataTableHeaderCell>
         </tr>
@@ -109,7 +118,7 @@ function StaffTable({
             {inactiveSplitAt !== undefined && index === inactiveSplitAt && (
               <DataTableRow className="bg-muted/30 hover:bg-muted/30">
                 <DataTableCell
-                  colSpan={4}
+                  colSpan={5}
                   className="py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"
                 >
                   Inactive employees
@@ -126,6 +135,14 @@ function StaffTable({
                 </Link>
               </DataTableCell>
               <DataTableCell>{row.pay_currency}</DataTableCell>
+              <DataTableCell align="right">
+                {row.monthly_salary_minor != null && row.monthly_salary_minor > 0
+                  ? formatStaffBalanceMinor(
+                      row.monthly_salary_minor,
+                      row.pay_currency,
+                    )
+                  : "—"}
+              </DataTableCell>
               <DataTableCell>
                 <StatusBadge status={row.is_active ? "active" : "inactive"} />
               </DataTableCell>
@@ -237,7 +254,7 @@ export default function StaffPage() {
               : `${total} active employee${total === 1 ? "" : "s"}`
             : "Select a restaurant in the sidebar"
         }
-        skeletonColumns={4}
+        skeletonColumns={5}
         isEmpty={Boolean(entityId) && displayRows.length === 0}
         empty={
           <EmptyState

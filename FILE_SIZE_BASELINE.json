@@ -51,5 +51,5 @@
   "backend/app/features/reports/month_pack_pdf.py": 1048,
   "backend/app/features/reports/pdf_export.py": 642,
   "backend/app/features/staff/api.py": 427,
-  "backend/app/features/staff/service.py": 823
+  "backend/app/features/staff/service.py": 756
 }

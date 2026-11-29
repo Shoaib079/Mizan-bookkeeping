@@ -6,6 +6,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 **Companions:** `ROADMAP.md` (phase/slice + Companion files table) · `PROGRESS.md` (resume point) · `HARDENING_PLAN.md` (bug classes + owed) · `BUGLOG.md` · `FINANCIAL_AUDIT.md` · `POST_LAUNCH_PLAN.md`
 
+## 2026-11-29
+
+- **Staff saved monthly salary (`v0.staff-monthly-salary`).** Each employee stores `monthly_salary_minor` (pay-currency minor units). Pay salary → “Salary for this month” prefills from that default when the period has no accrual yet; posting a period salary (cash or partner-funded) updates the saved default. Staff directory shows the current saved amount; create/edit employee can set it. Alembic `099_employee_monthly_salary`. Decisions §16 + DECISIONS 2026-11-29.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

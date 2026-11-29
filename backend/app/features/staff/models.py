@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Enum, String, Uuid
+from sqlalchemy import Boolean, Enum, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.staff.types import PayCurrency
@@ -27,6 +27,8 @@ class Employee(EntityScopedMixin, Base):
         nullable=False,
         default=PayCurrency.TRY,
     )
+    #: Default monthly salary in pay-currency minor units (Decisions §16).
+    monthly_salary_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     notes: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
