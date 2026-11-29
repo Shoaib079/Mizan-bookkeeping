@@ -24,10 +24,10 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | *(none)* |
+| **Active slice**         | *(none — peek everywhere pending push/PR)* |
 | **Next up**              | Optional: full-screen command search |
-| **Last completed slice** | **Delete restaurant on Backups only** (`v0.settings-delete-on-backups`) |
-| **Last commit/tag**      | `v0.settings-delete-on-backups` |
+| **Last completed slice** | **Transaction peek everywhere** (`v0.transaction-peek-everywhere`) |
+| **Last commit/tag**      | `v0.transaction-peek-everywhere` (branch; tag after merge) |
 
 
 **FINANCIAL_AUDIT is now closed except F2.** F1 resolved; **F3 closed (close-time snapshot), F4 closed (year-end close), F5 closed (override), F6 mitigated (hint).** **F2 (no output VAT → P&L is not tax basis) remains the only substantive finding**, and is a deliberate deferral: these books are a management view, and the mali müşavir files from invoices. **Fixed assets / depreciation are knowingly absent** (owner decision 2026-07-27, DECISIONS.md) — a capital purchase is expensed, so a big-purchase month understates profit while cash stays correct.
@@ -62,6 +62,7 @@
 
 | Work                                                                             | Tag / commit                                      | Status         | Do **not** duplicate                                                                                                       |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Transaction peek everywhere (subledgers + GL + notes)                            | `v0.transaction-peek-everywhere`                  | done           | Leave subledger rows Edit/Void-only; rebuild a second drawer |
 | Prominent tabs & filter chips (segment track on all section pages)               | `v0.prominent-tabs`                               | done           | Restore underline SectionTabs; tiny FilterChips; hand-roll delivery/payment pickers |
 | Delete restaurant on Backups tab only                                            | `v0.settings-delete-on-backups`                   | done           | Show Delete restaurant under every Settings tab again |
 | Banking hub drop New transfer (stickers only on overview)                        | `v0.banking-hub-no-new-transfer`                  | done           | Put New transfer primary back on Account overview hub |

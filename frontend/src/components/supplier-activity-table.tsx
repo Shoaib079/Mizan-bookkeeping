@@ -4,6 +4,7 @@
  * the file-size ratchet once mobile cards are forked beside it. */
 
 import { EditedBadge } from "@/components/ledger/corrected-badge";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { type CorrectableSupplierPaymentRow } from "@/components/forms/correct-supplier-payment-form";
 import { SupplierActivityRowActions } from "@/components/supplier-activity-row-actions";
 import type { SupplierActivityRow } from "@/components/supplier-activity-types";
@@ -19,6 +20,8 @@ import {
 import { subledgerRowClassName } from "@/lib/ledger-display";
 import { formatTrDate, formatTry } from "@/lib/money";
 import { formatSupplierPayableBalance } from "@/lib/supplier-balance";
+import { cn } from "@/lib/utils";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type Props = {
   rows: SupplierActivityRow[];
@@ -51,6 +54,8 @@ export function SupplierActivityTable({
   onEditInvoice,
   onVoid,
 }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
   return (
     <DataTable wide>
       <DataTableHead>
@@ -77,7 +82,24 @@ export function SupplierActivityTable({
         {rows.map((row, index) => (
           <DataTableRow
             key={`${row.movement_date}-${row.movement_kind}-${index}`}
-            className={subledgerRowClassName(row.display_kind)}
+            className={cn(
+              subledgerRowClassName(row.display_kind),
+              row.journal_entry_id && "cursor-pointer",
+            )}
+            onClick={
+              row.journal_entry_id
+                ? () =>
+                    void openJournalPeek({
+                      journalEntryId: row.journal_entry_id!,
+                      relatedNote: row.document_ref || row.dekont_ref,
+                      relatedNoteLabel: row.document_ref
+                        ? "Invoice / dekont no."
+                        : row.dekont_ref
+                          ? "Dekont"
+                          : undefined,
+                    })
+                : undefined
+            }
           >
             <DataTableCell>{formatTrDate(row.movement_date)}</DataTableCell>
             <DataTableCell>{row.movement_label}</DataTableCell>
@@ -111,51 +133,55 @@ export function SupplierActivityTable({
               {formatSupplierPayableBalance(row.balance_kurus)}
             </DataTableCell>
             <DataTableCell>
-              {row.has_document && row.invoice_draft_id ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-8 px-2 text-xs"
-                  onClick={() =>
-                    onPreviewDraft(
-                      previewDraftId === row.invoice_draft_id
-                        ? null
-                        : row.invoice_draft_id,
-                    )
-                  }
-                >
-                  {previewDraftId === row.invoice_draft_id ? "Hide" : "View"}
-                </Button>
-              ) : (
-                "—"
-              )}
-            </DataTableCell>
-            <DataTableCell>
-              <SupplierActivityRowActions
-                row={row}
-                onCorrectPayment={onCorrectPayment}
-                onEditInvoice={onEditInvoice}
-                onVoid={onVoid}
-              />
-              {row.invoice_draft_id &&
-                row.movement_kind === "unposted_invoice" && (
+              <PeekActionsStop>
+                {row.has_document && row.invoice_draft_id ? (
                   <Button
                     type="button"
                     variant="ghost"
                     className="h-8 px-2 text-xs"
                     onClick={() =>
-                      onReviewDraft(
-                        reviewDraftId === row.invoice_draft_id
+                      onPreviewDraft(
+                        previewDraftId === row.invoice_draft_id
                           ? null
                           : row.invoice_draft_id,
                       )
                     }
                   >
-                    {reviewDraftId === row.invoice_draft_id
-                      ? "Hide"
-                      : "Review"}
+                    {previewDraftId === row.invoice_draft_id ? "Hide" : "View"}
                   </Button>
+                ) : (
+                  "—"
                 )}
+              </PeekActionsStop>
+            </DataTableCell>
+            <DataTableCell>
+              <PeekActionsStop>
+                <SupplierActivityRowActions
+                  row={row}
+                  onCorrectPayment={onCorrectPayment}
+                  onEditInvoice={onEditInvoice}
+                  onVoid={onVoid}
+                />
+                {row.invoice_draft_id &&
+                  row.movement_kind === "unposted_invoice" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-8 px-2 text-xs"
+                      onClick={() =>
+                        onReviewDraft(
+                          reviewDraftId === row.invoice_draft_id
+                            ? null
+                            : row.invoice_draft_id,
+                        )
+                      }
+                    >
+                      {reviewDraftId === row.invoice_draft_id
+                        ? "Hide"
+                        : "Review"}
+                    </Button>
+                  )}
+              </PeekActionsStop>
             </DataTableCell>
           </DataTableRow>
         ))}

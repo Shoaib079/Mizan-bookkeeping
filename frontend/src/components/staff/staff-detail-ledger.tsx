@@ -1,6 +1,7 @@
 import { SubledgerActionsCell } from "@/components/ledger/subledger-actions-cell";
 import { ActionsUnavailableNotice } from "@/components/ledger/actions-unavailable-notice";
 import { EditedBadge } from "@/components/ledger/corrected-badge";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { DetailSection } from "@/components/page/entity-detail-page";
 import { LedgerTable } from "@/components/page/ledger-table";
 import {
@@ -21,10 +22,12 @@ import {
   moneyLeadingIcon,
 } from "@/lib/mobile-ledger-card";
 import { formatTrDate } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { extraDaysLabel, salaryPeriodLabel } from "@/lib/staff-ledger-labels";
 import type { StaffDisplayRow } from "@/lib/staff-ledger-display";
 import { staffMovementLabels } from "@/lib/subledger-labels";
 import type { EntryActions } from "@/lib/use-entry-actions";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type StaffLedgerEntry = {
   id: string;
@@ -73,6 +76,8 @@ export function StaffDetailLedger({
   onEditTarget,
   onVoidTarget,
 }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
   const typeLabel = (group: StaffDisplayRow<StaffLedgerEntry>) => {
     const entry = group.primary;
     if (group.isAdvanceOffset) return "Advance applied";
@@ -113,6 +118,14 @@ export function StaffDetailLedger({
                 <MobileCardRow
                   key={entry.id}
                   title={descriptionLabel(group)}
+                  onClick={
+                    entry.journal_entry_id
+                      ? () =>
+                          void openJournalPeek({
+                            journalEntryId: entry.journal_entry_id!,
+                          })
+                      : undefined
+                  }
                   meta={
                     <>
                       <span>{type}</span>
@@ -128,35 +141,37 @@ export function StaffDetailLedger({
                   amountClassName={moneyAmountClassName(group.netMinor)}
                   leadingIcon={moneyLeadingIcon(group.netMinor)}
                   trailing={
-                    <SubledgerActionsCell
-                      row={entry}
-                      actions={asked}
-                      opensEditKinds={opensEditKinds}
-                      ownerNoun="employees"
-                      voidConfirmDetail={ledgerVoidConfirmDetail({
-                        date: entry.movement_date,
-                        type: staffMovementTypeLabel(
-                          entry.movement_type,
-                          group.isAdvanceOffset,
-                        ),
-                        amount: formatMinorAmount(group.netMinor),
-                        description: entry.description,
-                      })}
-                      onEdit={(edit) => {
-                        const target = editTargetFor(
-                          edit.kind,
-                          edit.context,
-                          entry.journal_entry_id!,
-                        );
-                        if (target) onEditTarget(target);
-                      }}
-                      onVoid={(voidPath) =>
-                        onVoidTarget({
-                          path: entityPath(entityId, voidPath),
+                    <PeekActionsStop>
+                      <SubledgerActionsCell
+                        row={entry}
+                        actions={asked}
+                        opensEditKinds={opensEditKinds}
+                        ownerNoun="employees"
+                        voidConfirmDetail={ledgerVoidConfirmDetail({
+                          date: entry.movement_date,
+                          type: staffMovementTypeLabel(
+                            entry.movement_type,
+                            group.isAdvanceOffset,
+                          ),
+                          amount: formatMinorAmount(group.netMinor),
                           description: entry.description,
-                        })
-                      }
-                    />
+                        })}
+                        onEdit={(edit) => {
+                          const target = editTargetFor(
+                            edit.kind,
+                            edit.context,
+                            entry.journal_entry_id!,
+                          );
+                          if (target) onEditTarget(target);
+                        }}
+                        onVoid={(voidPath) =>
+                          onVoidTarget({
+                            path: entityPath(entityId, voidPath),
+                            description: entry.description,
+                          })
+                        }
+                      />
+                    </PeekActionsStop>
                   }
                 />
               );
@@ -170,7 +185,18 @@ export function StaffDetailLedger({
           return (
             <DataTableRow
               key={entry.id}
-              className={subledgerRowClassName(entry.display_kind)}
+              className={cn(
+                subledgerRowClassName(entry.display_kind),
+                entry.journal_entry_id && "cursor-pointer",
+              )}
+              onClick={
+                entry.journal_entry_id
+                  ? () =>
+                      void openJournalPeek({
+                        journalEntryId: entry.journal_entry_id!,
+                      })
+                  : undefined
+              }
             >
               <DataTableCell>
                 {formatTrDate(entry.movement_date)}
@@ -221,35 +247,37 @@ export function StaffDetailLedger({
                   : formatMinorAmount(group.balanceMinor)}
               </DataTableCell>
               <DataTableCell>
-                <SubledgerActionsCell
-                  row={entry}
-                  actions={asked}
-                  opensEditKinds={opensEditKinds}
-                  ownerNoun="employees"
-                  voidConfirmDetail={ledgerVoidConfirmDetail({
-                    date: entry.movement_date,
-                    type: staffMovementTypeLabel(
-                      entry.movement_type,
-                      group.isAdvanceOffset,
-                    ),
-                    amount: formatMinorAmount(group.netMinor),
-                    description: entry.description,
-                  })}
-                  onEdit={(edit) => {
-                    const target = editTargetFor(
-                      edit.kind,
-                      edit.context,
-                      entry.journal_entry_id!,
-                    );
-                    if (target) onEditTarget(target);
-                  }}
-                  onVoid={(voidPath) =>
-                    onVoidTarget({
-                      path: entityPath(entityId, voidPath),
+                <PeekActionsStop>
+                  <SubledgerActionsCell
+                    row={entry}
+                    actions={asked}
+                    opensEditKinds={opensEditKinds}
+                    ownerNoun="employees"
+                    voidConfirmDetail={ledgerVoidConfirmDetail({
+                      date: entry.movement_date,
+                      type: staffMovementTypeLabel(
+                        entry.movement_type,
+                        group.isAdvanceOffset,
+                      ),
+                      amount: formatMinorAmount(group.netMinor),
                       description: entry.description,
-                    })
-                  }
-                />
+                    })}
+                    onEdit={(edit) => {
+                      const target = editTargetFor(
+                        edit.kind,
+                        edit.context,
+                        entry.journal_entry_id!,
+                      );
+                      if (target) onEditTarget(target);
+                    }}
+                    onVoid={(voidPath) =>
+                      onVoidTarget({
+                        path: entityPath(entityId, voidPath),
+                        description: entry.description,
+                      })
+                    }
+                  />
+                </PeekActionsStop>
               </DataTableCell>
             </DataTableRow>
           );

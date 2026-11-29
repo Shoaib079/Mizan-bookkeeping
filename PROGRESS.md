@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Delete restaurant on Backups only (`v0.settings-delete-on-backups`) |
-| **Last tag** | `v0.settings-delete-on-backups` |
-| **Unpushed** | no |
-| **Active slice** | — |
-| **Next up** | Optional: full-screen command search |
-| **Exact next action** | Owner decide next UX slice |
-| **Gate** | Idle |
+| **Last completed slice** | Transaction peek everywhere (`v0.transaction-peek-everywhere`) |
+| **Last tag** | *(tag after merge)* |
+| **Unpushed** | yes — `cursor/transaction-peek-everywhere-899d` |
+| **Active slice** | Transaction peek everywhere |
+| **Next up** | Push/PR → CI |
+| **Exact next action** | Open PR to main |
+| **Gate** | Verify |

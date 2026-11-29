@@ -6,6 +6,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 **Companions:** `ROADMAP.md` (phase/slice + Companion files table) · `PROGRESS.md` (resume point) · `HARDENING_PLAN.md` (bug classes + owed) · `BUGLOG.md` · `FINANCIAL_AUDIT.md` · `POST_LAUNCH_PLAN.md`
 
+## 2026-11-29
+
+- **Transaction peek everywhere (`v0.transaction-peek-everywhere`).** Clicking a posted row on staff / partner / customer / FX wallet / expenses / supplier activity / general ledger opens the same TransactionPeek drawer as Recent transactions — note, related notes (expense notes, invoice/dekont ref), journal lines with account labels, correction chain, Open in flow. New `GET /entities/{id}/ledger/entries/{entry_id}` for subledger peeks. Vitest guards + pytest for peek payload.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

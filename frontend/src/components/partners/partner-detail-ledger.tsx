@@ -4,6 +4,7 @@ import { SubledgerActionsCell } from "@/components/ledger/subledger-actions-cell
 import { ActionsUnavailableNotice } from "@/components/ledger/actions-unavailable-notice";
 import { EditedBadge } from "@/components/ledger/corrected-badge";
 import { LedgerBandHeading } from "@/components/ledger/ledger-band-heading";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { DetailSection } from "@/components/page/entity-detail-page";
 import { LedgerTable } from "@/components/page/ledger-table";
 import { FilterChips } from "@/components/page/filter-chips";
@@ -32,7 +33,9 @@ import {
   type PartnerLedgerEntry,
   type PartnerLedgerFilter,
 } from "@/lib/partner-ledger-view";
+import { cn } from "@/lib/utils";
 import type { EntryActions } from "@/lib/use-entry-actions";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type Props = {
   bands: LedgerBand<PartnerLedgerEntry>[];
@@ -69,6 +72,8 @@ export function PartnerDetailLedger({
   onEditTarget,
   onVoidTarget,
 }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
   return (
     <DetailSection title="Ledger">
       <LedgerTable
@@ -107,6 +112,14 @@ export function PartnerDetailLedger({
                   <MobileCardRow
                     key={entry.id}
                     title={entry.description}
+                    onClick={
+                      entry.journal_entry_id
+                        ? () =>
+                            void openJournalPeek({
+                              journalEntryId: entry.journal_entry_id!,
+                            })
+                        : undefined
+                    }
                     meta={
                       <>
                         <span>{type}</span>
@@ -120,33 +133,35 @@ export function PartnerDetailLedger({
                     amountClassName={moneyAmountClassName(entry.amount_kurus)}
                     leadingIcon={moneyLeadingIcon(entry.amount_kurus)}
                     trailing={
-                      <SubledgerActionsCell
-                        row={entry}
-                        actions={asked}
-                        opensEditKinds={opensEditKinds}
-                        ownerNoun="partners"
-                        voidConfirmDetail={ledgerVoidConfirmDetail({
-                          date: entry.movement_date,
-                          type,
-                          amount: formatTry(entry.amount_kurus),
-                          description: entry.description,
-                        })}
-                        onEdit={(edit) =>
-                          onEditTarget(
-                            editTargetFor(
-                              edit.kind,
-                              edit.context,
-                              entry.journal_entry_id!,
-                            )!,
-                          )
-                        }
-                        onVoid={(voidPath) =>
-                          onVoidTarget({
-                            path: entityPath(entityId, voidPath),
+                      <PeekActionsStop>
+                        <SubledgerActionsCell
+                          row={entry}
+                          actions={asked}
+                          opensEditKinds={opensEditKinds}
+                          ownerNoun="partners"
+                          voidConfirmDetail={ledgerVoidConfirmDetail({
+                            date: entry.movement_date,
+                            type,
+                            amount: formatTry(entry.amount_kurus),
                             description: entry.description,
-                          })
-                        }
-                      />
+                          })}
+                          onEdit={(edit) =>
+                            onEditTarget(
+                              editTargetFor(
+                                edit.kind,
+                                edit.context,
+                                entry.journal_entry_id!,
+                              )!,
+                            )
+                          }
+                          onVoid={(voidPath) =>
+                            onVoidTarget({
+                              path: entityPath(entityId, voidPath),
+                              description: entry.description,
+                            })
+                          }
+                        />
+                      </PeekActionsStop>
                     }
                   />
                 );
@@ -171,7 +186,18 @@ export function PartnerDetailLedger({
               return (
                 <DataTableRow
                   key={entry.id}
-                  className={subledgerRowClassName(entry.display_kind)}
+                  className={cn(
+                    subledgerRowClassName(entry.display_kind),
+                    entry.journal_entry_id && "cursor-pointer",
+                  )}
+                  onClick={
+                    entry.journal_entry_id
+                      ? () =>
+                          void openJournalPeek({
+                            journalEntryId: entry.journal_entry_id!,
+                          })
+                      : undefined
+                  }
                 >
                   <DataTableCell>
                     {formatTrDate(entry.movement_date)}
@@ -196,36 +222,38 @@ export function PartnerDetailLedger({
                       : "—"}
                   </DataTableCell>
                   <DataTableCell>
-                    <SubledgerActionsCell
-                      row={entry}
-                      actions={asked}
-                      opensEditKinds={opensEditKinds}
-                      ownerNoun="partners"
-                      voidConfirmDetail={ledgerVoidConfirmDetail({
-                        date: entry.movement_date,
-                        type: partnerMovementTypeLabel(
-                          entry.movement_type,
-                          band.title,
-                        ),
-                        amount: formatTry(entry.amount_kurus),
-                        description: entry.description,
-                      })}
-                      onEdit={(edit) =>
-                        onEditTarget(
-                          editTargetFor(
-                            edit.kind,
-                            edit.context,
-                            entry.journal_entry_id!,
-                          )!,
-                        )
-                      }
-                      onVoid={(voidPath) =>
-                        onVoidTarget({
-                          path: entityPath(entityId, voidPath),
+                    <PeekActionsStop>
+                      <SubledgerActionsCell
+                        row={entry}
+                        actions={asked}
+                        opensEditKinds={opensEditKinds}
+                        ownerNoun="partners"
+                        voidConfirmDetail={ledgerVoidConfirmDetail({
+                          date: entry.movement_date,
+                          type: partnerMovementTypeLabel(
+                            entry.movement_type,
+                            band.title,
+                          ),
+                          amount: formatTry(entry.amount_kurus),
                           description: entry.description,
-                        })
-                      }
-                    />
+                        })}
+                        onEdit={(edit) =>
+                          onEditTarget(
+                            editTargetFor(
+                              edit.kind,
+                              edit.context,
+                              entry.journal_entry_id!,
+                            )!,
+                          )
+                        }
+                        onVoid={(voidPath) =>
+                          onVoidTarget({
+                            path: entityPath(entityId, voidPath),
+                            description: entry.description,
+                          })
+                        }
+                      />
+                    </PeekActionsStop>
                   </DataTableCell>
                 </DataTableRow>
               );

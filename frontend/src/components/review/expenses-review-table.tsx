@@ -5,6 +5,7 @@
 import {
   type CorrectableExpenseRow,
 } from "@/components/forms/correct-expense-form";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { SubledgerRowActions } from "@/components/ledger/subledger-row-actions";
 import {
   DataTable,
@@ -19,6 +20,7 @@ import { expenseVoidConfirmDetail } from "@/lib/ledger-void-confirm-detail";
 import { formatTrDate, formatTry } from "@/lib/money";
 import { isPendingReviewStatus } from "@/lib/review-status";
 import { cn } from "@/lib/utils";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type Props = {
   items: CorrectableExpenseRow[];
@@ -27,6 +29,8 @@ type Props = {
 };
 
 export function ExpensesReviewTable({ items, onCorrect, onVoid }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
   return (
     <DataTable wide>
       <DataTableHead>
@@ -42,8 +46,22 @@ export function ExpensesReviewTable({ items, onCorrect, onVoid }: Props) {
       <DataTableBody>
         {items.map((row) => {
           const isVoided = row.status === "voided";
+          const canPeek = Boolean(row.journal_entry_id);
           return (
-            <DataTableRow key={row.id}>
+            <DataTableRow
+              key={row.id}
+              className={canPeek ? "cursor-pointer" : undefined}
+              onClick={
+                canPeek
+                  ? () =>
+                      void openJournalPeek({
+                        journalEntryId: row.journal_entry_id!,
+                        relatedNote: row.notes,
+                        relatedNoteLabel: "Notes",
+                      })
+                  : undefined
+              }
+            >
               <DataTableCell
                 className={isVoided ? "text-muted-foreground" : undefined}
               >
@@ -78,27 +96,29 @@ export function ExpensesReviewTable({ items, onCorrect, onVoid }: Props) {
                 <StatusBadge status={row.status} />
               </DataTableCell>
               <DataTableCell align="right">
-                {row.status === "posted" ? (
-                  <SubledgerRowActions
-                    row={{
-                      display_kind: "effective",
-                      journal_entry_id: row.journal_entry_id,
-                    }}
-                    voidConfirmDetail={expenseVoidConfirmDetail(row)}
-                    onEdit={() => onCorrect(row)}
-                    onVoid={() =>
-                      onVoid({
-                        expense_id: row.id,
-                        description:
-                          row.written_item_description || row.description,
-                      })
-                    }
-                  />
-                ) : isPendingReviewStatus(row.status) ? (
-                  <span className="text-xs text-muted-foreground">
-                    Confirm via Record
-                  </span>
-                ) : null}
+                <PeekActionsStop>
+                  {row.status === "posted" ? (
+                    <SubledgerRowActions
+                      row={{
+                        display_kind: "effective",
+                        journal_entry_id: row.journal_entry_id,
+                      }}
+                      voidConfirmDetail={expenseVoidConfirmDetail(row)}
+                      onEdit={() => onCorrect(row)}
+                      onVoid={() =>
+                        onVoid({
+                          expense_id: row.id,
+                          description:
+                            row.written_item_description || row.description,
+                        })
+                      }
+                    />
+                  ) : isPendingReviewStatus(row.status) ? (
+                    <span className="text-xs text-muted-foreground">
+                      Confirm via Record
+                    </span>
+                  ) : null}
+                </PeekActionsStop>
               </DataTableCell>
             </DataTableRow>
           );

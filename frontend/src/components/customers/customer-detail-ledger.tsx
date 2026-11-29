@@ -12,6 +12,7 @@ import {
   type CustomerLedgerEntry,
 } from "@/components/customers/customer-detail-ledger-helpers";
 import { EditedBadge } from "@/components/ledger/corrected-badge";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { DetailSection } from "@/components/page/entity-detail-page";
 import { LedgerTable } from "@/components/page/ledger-table";
 import {
@@ -26,6 +27,8 @@ import {
 } from "@/lib/mobile-ledger-card";
 import { formatTrDate, formatTry } from "@/lib/money";
 import { customerMovementLabels } from "@/lib/subledger-labels";
+import { cn } from "@/lib/utils";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 export type CustomerDetailLedgerProps = {
   entries: CustomerLedgerEntry[];
@@ -50,6 +53,13 @@ export function CustomerDetailLedger({
   onEdit,
   onVoid,
 }: CustomerDetailLedgerProps) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
+  const openRow = (entry: CustomerLedgerEntry) => {
+    if (!entry.journal_entry_id) return;
+    void openJournalPeek({ journalEntryId: entry.journal_entry_id });
+  };
+
   return (
     <DetailSection title="Ledger">
       <LedgerTable
@@ -75,6 +85,9 @@ export function CustomerDetailLedger({
               <MobileCardRow
                 key={entry.id}
                 title={entry.description}
+                onClick={
+                  entry.journal_entry_id ? () => openRow(entry) : undefined
+                }
                 meta={
                   <>
                     <span>{typeLabel(entry)}</span>
@@ -90,11 +103,13 @@ export function CustomerDetailLedger({
                 amountClassName={moneyAmountClassName(entry.amount_kurus)}
                 leadingIcon={moneyLeadingIcon(entry.amount_kurus)}
                 trailing={
-                  <CustomerLedgerRowActions
-                    row={entry}
-                    onEdit={onEdit}
-                    onVoid={onVoid}
-                  />
+                  <PeekActionsStop>
+                    <CustomerLedgerRowActions
+                      row={entry}
+                      onEdit={onEdit}
+                      onVoid={onVoid}
+                    />
+                  </PeekActionsStop>
                 }
               />
             ))}
@@ -104,7 +119,13 @@ export function CustomerDetailLedger({
         {visibleRows.map((entry) => (
           <DataTableRow
             key={entry.id}
-            className={subledgerRowClassName(entry.display_kind)}
+            className={cn(
+              subledgerRowClassName(entry.display_kind),
+              entry.journal_entry_id && "cursor-pointer",
+            )}
+            onClick={
+              entry.journal_entry_id ? () => openRow(entry) : undefined
+            }
           >
             <DataTableCell>
               {formatTrDate(entry.movement_date)}
@@ -130,11 +151,13 @@ export function CustomerDetailLedger({
                 : "—"}
             </DataTableCell>
             <DataTableCell align="right">
-              <CustomerLedgerRowActions
-                row={entry}
-                onEdit={onEdit}
-                onVoid={onVoid}
-              />
+              <PeekActionsStop>
+                <CustomerLedgerRowActions
+                  row={entry}
+                  onEdit={onEdit}
+                  onVoid={onVoid}
+                />
+              </PeekActionsStop>
             </DataTableCell>
           </DataTableRow>
         ))}

@@ -195,3 +195,35 @@ def get_entry_actions(
     entry_id: uuid.UUID,
 ):
     return resolve_ledger_entry_actions(session, entity_id, entry_id)
+
+
+def get_journal_entry(
+    session: Session,
+    entity_id: uuid.UUID,
+    entry_id: uuid.UUID,
+) -> JournalEntryOut:
+    """One journal entry for the transaction peek drawer.
+
+    Enrichment: composed subledger description, chart account labels on lines,
+    and a related note (expense notes today) when the owning row has one.
+    """
+    if entity_service.get_entity(session, entity_id) is None:
+        raise LookupError("Entity not found")
+
+    with entity_context(session, entity_id):
+        entry = session.scalar(
+            select(JournalEntry)
+            .where(JournalEntry.id == entry_id)
+            .options(selectinload(JournalEntry.lines))
+        )
+        if entry is None:
+            raise LookupError("Journal entry not found")
+        out = _to_journal_entry_out(entry)
+        from app.features.ledger.enrich_descriptions import (
+            enrich_journal_entry_descriptions,
+        )
+        from app.features.ledger.enrich_peek import enrich_journal_entry_peek
+
+        enrich_journal_entry_descriptions(session, [out])
+        enrich_journal_entry_peek(session, out)
+        return out
