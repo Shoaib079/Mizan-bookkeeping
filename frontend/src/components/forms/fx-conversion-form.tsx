@@ -25,6 +25,8 @@ type Props = {
   onClose: () => void;
   fxAccountId: string;
   currency: string;
+  dateText?: string;
+  onDateChange?: (value: string) => void;
   embedded?: boolean;
   onSaved?: () => void;
 };
@@ -34,6 +36,8 @@ export function FxConversionForm({
   onClose,
   fxAccountId,
   currency,
+  dateText: controlledDateText,
+  onDateChange,
   embedded,
   onSaved,
 }: Props) {
@@ -50,7 +54,10 @@ export function FxConversionForm({
   const [rateText, setRateText] = useState("");
   const [tryReceivedText, setTryReceivedText] = useState("");
   const [tryReceivedTouched, setTryReceivedTouched] = useState(false);
-  const [dateText, setDateText] = useState("");
+  const [localDateText, setLocalDateText] = useState("");
+  const dateText = controlledDateText ?? localDateText;
+  const setDateText = onDateChange ?? setLocalDateText;
+
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -74,10 +81,10 @@ export function FxConversionForm({
 
   useEffect(() => {
     if (open) {
-      setDateText(todayTrDate());
+      if (controlledDateText === undefined) setDateText(todayTrDate());
       void loadAccounts().catch(() => undefined);
     }
-  }, [open, loadAccounts]);
+  }, [open, loadAccounts, controlledDateText, setDateText]);
 
   useEffect(() => {
     if (tryReceivedTouched) return;

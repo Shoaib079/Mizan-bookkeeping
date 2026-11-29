@@ -17,6 +17,7 @@ import {
 import { fxWalletToggleLabel } from "@/lib/fx-purchase-helpers";
 import { useEntity } from "@/lib/entity-context";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { todayTrDate } from "@/lib/dates";
 
 export type FxUnifiedMode = "buy" | "sell" | "spend";
 
@@ -49,6 +50,7 @@ export function FxUnifiedDialog({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [mode, setMode] = useState<FxUnifiedMode>(initialMode);
+  const [sharedDateText, setSharedDateText] = useState(() => todayTrDate());
 
   const reset = useCallback(() => {
     setAccounts([]);
@@ -56,6 +58,7 @@ export function FxUnifiedDialog({
     setSelectedId("");
     setLoading(false);
     setMode(initialMode);
+    setSharedDateText(todayTrDate());
   }, [initialMode]);
 
   useEffect(() => {
@@ -172,6 +175,8 @@ export function FxUnifiedDialog({
               <FxPurchaseFormFields
                 fxAccountId={selected.id}
                 currency={selectedCurrency}
+                dateText={sharedDateText}
+                onDateChange={setSharedDateText}
                 onClose={handleSaved}
               />
             )}
@@ -181,6 +186,8 @@ export function FxUnifiedDialog({
                 open
                 fxAccountId={selected.id}
                 currency={selectedCurrency}
+                dateText={sharedDateText}
+                onDateChange={setSharedDateText}
                 onClose={handleSaved}
                 onSaved={onSaved}
               />
@@ -191,6 +198,8 @@ export function FxUnifiedDialog({
                 open
                 fxAccountId={selected.id}
                 currency={selectedCurrency}
+                dateText={sharedDateText}
+                onDateChange={setSharedDateText}
                 onClose={handleSaved}
                 onSaved={onSaved}
               />

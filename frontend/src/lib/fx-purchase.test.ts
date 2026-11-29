@@ -26,6 +26,8 @@ describe("FX unified Add hub", () => {
     expect(unified).toContain("Sell");
     expect(unified).not.toContain('"convert"');
     expect(unified).not.toMatch(/MODE_LABELS[\s\S]*Convert/);
+    expect(unified).toContain("sharedDateText");
+    expect(unified).toContain("onDateChange={setSharedDateText}");
   });
 
   it("maps legacy fxConvert action to Sell mode", async () => {

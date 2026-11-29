@@ -28,6 +28,8 @@ import { todayTrDate } from "@/lib/dates";
 export type FxPurchaseFormFieldsProps = {
   fxAccountId: string;
   currency: string;
+  dateText?: string;
+  onDateChange?: (value: string) => void;
   onSaved?: () => void;
   onClose?: () => void;
 };
@@ -35,6 +37,8 @@ export type FxPurchaseFormFieldsProps = {
 export function FxPurchaseFormFields({
   fxAccountId,
   currency,
+  dateText: controlledDateText,
+  onDateChange,
   onSaved,
   onClose,
 }: FxPurchaseFormFieldsProps) {
@@ -51,7 +55,10 @@ export function FxPurchaseFormFields({
   const [rateText, setRateText] = useState("");
   const [tryCostText, setTryCostText] = useState("");
   const [tryCostTouched, setTryCostTouched] = useState(false);
-  const [dateText, setDateText] = useState(() => todayTrDate());
+  const [localDateText, setLocalDateText] = useState(() => todayTrDate());
+  const dateText = controlledDateText ?? localDateText;
+  const setDateText = onDateChange ?? setLocalDateText;
+
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
