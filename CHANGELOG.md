@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Staff saved monthly salary (`v0.staff-monthly-salary`).** Each employee stores `monthly_salary_minor` (pay-currency minor units). Pay salary → “Salary for this month” prefills from that default when the period has no accrual yet; posting a period salary (cash or partner-funded) updates the saved default. Staff directory shows the current saved amount; create/edit employee can set it. Alembic `100_employee_monthly_salary` (after same-day cash/card `099`). Decisions §16 + DECISIONS 2026-11-29.
+
 - **Staff pay month/staff refresh salary (`v0.staff-payment-month-salary-refresh`).** After draft-persist (#13), changing pay month or staff kept the previous period’s salary in the field so the new month never prefills. Now period salary + net-to-pay clear and reload for the new context; note, extra days, and funding still stay.
 
 - **Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`).** Changing payment date, pay month, or staff member while Pay salary is open no longer clears salary, cash, extra days, note, or funding picks. Full reset only on closed→open (and after a successful post). Period status still reloads for the new context; empty cash still prefills net-to-pay. Also unblocked vitest after transaction-peek: staff/partner/supplier render tests mock `useOpenJournalPeek`; peek-everywhere guard uses `sourceDeclaring`.
@@ -19,6 +21,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 - **Apply-advance stamps pay periods (`v0.staff-period-advance-settle`).** Auto-settle / apply-advance attributes settlement to open months (FIFO) so Pay salary month remaining / already paid match Salary owed after an advance clears the rest. Extra-days-only leftover stays untagged.
 
 - **Transaction peek everywhere (`v0.transaction-peek-everywhere`).** Clicking a posted row on staff / partner / customer / FX wallet / expenses / supplier activity / general ledger opens the same TransactionPeek drawer as Recent transactions — note, related notes (expense notes, invoice/dekont ref), journal lines with account labels, correction chain, Open in flow. New `GET /entities/{id}/ledger/entries/{entry_id}` for subledger peeks. Vitest guards + pytest for peek payload.
+
+## 2026-11-28
+
+- **Same-day cash + card sales (`v0.same-day-cash-card-sales`).** Cash-only and card-only daily sales may both post for the same business day (different sides). A second post of the same side is blocked (“Cash/Card sales for DD.MM already exist”). Soft warning when the other side is still missing — does not block. Migration `099` replaces the one-row-per-day unique index with per-side uniques. Correct / void unchanged. Pytest + vitest + tsc + eslint + next build green.
 
 ## 2026-09-05
 

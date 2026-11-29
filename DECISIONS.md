@@ -1,3 +1,9 @@
+## 2026-11-29 — Staff saved monthly salary (owner product ask)
+
+**Choice:** `employees.monthly_salary_minor` (nullable integer, pay-currency minor units). Pay salary dialog prefills **Salary for this month** from it when the period has no accrual yet (and no typed override). Recording a period salary (cash or partner-funded) writes `period_salary_minor` back onto the employee. Staff list shows the saved amount. Editable on employee create/edit.
+
+**Why:** Owner should not retype the same monthly figure every month; changing it once should stick until changed again.
+
 ## 2026-11-29 — Apply-advance stamps open pay periods (FIFO)
 
 **Choice:** `post_apply_advance` (including auto-settle after staff writes) attributes its `SALARY_PAYMENT` / `ADVANCE_APPLIED` rows to open months oldest-first. Leftover against unperiodized owed (e.g. extra days) stays untagged.
@@ -5,6 +11,16 @@
 **Why:** Without period tags, Pay salary showed month remaining > 0 after books were settled (Salary owed 0) — owner typed the false remainder and it previewed as a new advance.
 
 **Rejected:** Redefining Salary owed = month remaining (would invite double cash pay). Counting `ADVANCE_APPLIED` in `period_paid` (would double-count payment-time apply).
+
+## 2026-11-28 — Same-day cash + card sales sides (owner product ask)
+
+**Choice:** A business day may have **one posted cash side and one posted card side** for POS / manual daily sales. They may be recorded in separate posts (cash-only then card-only, or vice versa). A second post of a side that already has amount > 0 is blocked. Soft warning when the other side is still missing — never blocks. Correct / void paths unchanged (no new edit-after-post).
+
+**Why (owner):** After recording only cash for a day, they could not add card for the same day (and vice versa) — Phase 6 treated any second posted summary as a duplicate day.
+
+**Supersedes:** Phase 6 “at most one posted POS daily summary per `(entity_id, summary_date)`” uniqueness granularity (`uq_pos_daily_summaries_entity_date_posted`). Anti-double-record intent kept, scoped per side. Migration `099`.
+
+**GL:** Unchanged — cash still `Dr cash / Cr 4000`; card still `Dr 1400 / Cr 4000`; complementary posts simply add the missing leg.
 
 ## 2026-08-24 — Button colours match sticker language (accepted-live)
 

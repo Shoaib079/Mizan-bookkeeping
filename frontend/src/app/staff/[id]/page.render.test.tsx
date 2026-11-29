@@ -77,7 +77,14 @@ vi.mock("@/components/forms/correct-partner-funded-salary-form", () => ({
 
 import StaffDetailPage from "./page";
 
-const EMPLOYEE = { id: "emp-1", name: "Yasir Khan", pay_currency: "TRY", is_active: true };
+const EMPLOYEE = {
+  id: "emp-1",
+  name: "Yasir Khan",
+  pay_currency: "TRY",
+  monthly_salary_minor: 1_500_000,
+  is_active: true,
+  notes: null,
+};
 
 /** A payment that consumed an advance: two rows, one journal entry. This is
  * the shape the page's own rule refused to offer Edit on. */

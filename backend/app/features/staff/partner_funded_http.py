@@ -66,7 +66,9 @@ def record_partner_funded_payment(
         extra_days=payload.extra_days,
         per_day_minor=payload.per_day_minor,
     )
-    return PartnerFundedSalaryResponse(
+    # Build the response before remembering salary — that helper commits and
+    # would expire journal rows that RLS then hides outside entity_context.
+    response = PartnerFundedSalaryResponse(
         journal_entry_id=result.journal_entry.id,
         staff_ledger_entry=staff_service._staff_entry_read(
             session, result.staff_ledger_entry, entity_id=entity_id
@@ -77,6 +79,10 @@ def record_partner_funded_payment(
         partner_balance_kurus=result.partner_balance_kurus,
         advance_applied_minor=result.advance_applied_minor,
     )
+    staff_service.set_monthly_salary(
+        session, entity_id, employee_id, payload.period_salary_minor
+    )
+    return response
 
 
 def void_partner_funded_payment_http(

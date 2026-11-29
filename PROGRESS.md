@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`, #13) |
-| **Last tag** | `v0.staff-payment-draft-persist` |
-| **Unpushed** | yes — `cursor/staff-payment-month-salary-refresh-899d` |
-| **Active slice** | Staff pay month/staff salary refresh |
-| **Next up** | Owner merges refresh PR |
-| **Exact next action** | Push + open PR |
+| **Last completed slice** | Staff monthly salary + same-day cash/card chained |
+| **Last tag** | `v0.staff-monthly-salary` / `v0.same-day-cash-card-sales` |
+| **Unpushed** | yes — PR #4 with Alembic `100` after #3 `099` |
+| **Active slice** | Merge order #3 → #4 |
+| **Next up** | Owner merges #3 then #4 |
+| **Exact next action** | Push #4 |
 | **Gate** | Verify |

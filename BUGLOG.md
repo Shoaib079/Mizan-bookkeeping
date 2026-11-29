@@ -52,6 +52,16 @@ Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
 **Guarding tests:** `test_apply_advance_stamps_period_so_month_remaining_clears`, `test_apply_advance_fifo_across_two_open_periods`.
 
+## 2026-11-28 — Could not add card after cash-only day (or vice versa)
+
+**Symptom:** After posting cash-only daily sales for a day, posting card for the same day failed with “A summary for DD.MM already exists” (and the reverse).
+
+**Root cause:** Phase 6 duplicate-day guard + partial unique index `uq_pos_daily_summaries_entity_date_posted` allowed only **one** posted `pos_daily_summaries` row per entity+date, regardless of whether cash or card was zero.
+
+**Fix:** Side-aware uniqueness — one cash side + one card side per day; complementary posts allowed; same-side second post blocked with “Cash/Card sales for DD.MM already exist”. Soft missing-side warnings on API + Record form. Migration `099`.
+
+**Guarding tests:** `test_manual_daily_sales.py` (`test_cash_then_card_same_day_allowed`, `test_second_cash_after_cash_only_blocked`); updated unique-index + confirm duplicate tests; `daily-sales-side-warnings.test.ts`.
+
 ## 2026-08-23 — App flickered every ~15 seconds (membership poll)
 
 **Symptom:** Whole UI flashed / flickered about every 15 seconds after the app was already loaded.

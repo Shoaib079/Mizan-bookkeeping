@@ -8,7 +8,6 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.listing import ListParams, fetch_paginated, text_search_filter
 from app.core.staff import posting as staff_posting
 from app.core.staff.ledger import (
     current_balance_minor,
@@ -38,10 +37,15 @@ from app.features.ledger.entry_actions_for_rows import entry_actions_for_rows
 from app.db.session import entity_context, require_entity_context
 from app.features.entities import service as entity_service
 from app.features.staff.correction_lines import build_staff_correction_lines
-from app.features.staff.models import Employee
+from app.features.staff.employees import (
+    create_employee,
+    get_employee,
+    list_employees,
+    resolve_period_salary_target,
+    set_monthly_salary,
+    update_employee,
+)
 from app.features.staff.schema import (
-    EmployeeCreate,
-    EmployeeUpdate,
     StaffAccrualCreate,
     StaffAccrualResponse,
     StaffAdvanceCreate,
@@ -56,6 +60,15 @@ from app.features.staff.schema import (
     SalaryPeriodStatusRead,
     StaffJournalEntryCorrect,
     StaffJournalEntryCorrectOut,
+)
+
+# Re-export employee CRUD for existing `service.*` call sites.
+__all__ = (
+    "create_employee",
+    "get_employee",
+    "list_employees",
+    "set_monthly_salary",
+    "update_employee",
 )
 
 
@@ -106,91 +119,6 @@ def _staff_entry_read(
     with entity_context(session, entity_id):
         require_entity_context()
         return _staff_entry_reads(session, [entry])[0]
-
-
-def create_employee(
-    session: Session, entity_id: uuid.UUID, payload: EmployeeCreate
-) -> Employee:
-    if entity_service.get_entity(session, entity_id) is None:
-        raise LookupError("Entity not found")
-
-    with entity_context(session, entity_id):
-        employee = Employee(
-            name=payload.name,
-            pay_currency=payload.pay_currency,
-            notes=payload.notes,
-        )
-        session.add(employee)
-        session.commit()
-        session.refresh(employee)
-        return employee
-
-
-def list_employees(
-    session: Session,
-    entity_id: uuid.UUID,
-    *,
-    include_inactive: bool = False,
-    q: str | None = None,
-    list_params: ListParams | None = None,
-) -> tuple[list[Employee], int]:
-    if entity_service.get_entity(session, entity_id) is None:
-        raise LookupError("Entity not found")
-
-    params = list_params or ListParams()
-    with entity_context(session, entity_id):
-        require_entity_context()
-        filters = []
-        if not include_inactive:
-            filters.append(Employee.is_active.is_(True))
-        search = text_search_filter(q, Employee.name)
-        if search is not None:
-            filters.append(search)
-        stmt = (
-            select(Employee)
-            .where(*filters)
-            .order_by(Employee.is_active.desc(), Employee.name)
-        )
-        return fetch_paginated(session, stmt, params)
-
-
-def get_employee(
-    session: Session, entity_id: uuid.UUID, employee_id: uuid.UUID
-) -> Employee:
-    if entity_service.get_entity(session, entity_id) is None:
-        raise LookupError("Entity not found")
-
-    with entity_context(session, entity_id):
-        employee = session.get(Employee, employee_id)
-        if employee is None:
-            raise LookupError("Employee not found")
-        return employee
-
-
-def update_employee(
-    session: Session,
-    entity_id: uuid.UUID,
-    employee_id: uuid.UUID,
-    payload: EmployeeUpdate,
-) -> Employee:
-    if entity_service.get_entity(session, entity_id) is None:
-        raise LookupError("Entity not found")
-
-    with entity_context(session, entity_id):
-        employee = session.get(Employee, employee_id)
-        if employee is None:
-            raise LookupError("Employee not found")
-
-        if payload.name is not None:
-            employee.name = payload.name
-        if payload.notes is not None:
-            employee.notes = payload.notes
-        if payload.is_active is not None:
-            employee.is_active = payload.is_active
-
-        session.commit()
-        session.refresh(employee)
-        return employee
 
 
 def get_staff_ledger(
@@ -422,7 +350,7 @@ def get_salary_period_status(
     period_month: int,
     period_salary_minor: int | None = None,
 ) -> SalaryPeriodStatusRead:
-    get_employee(session, entity_id, employee_id)
+    employee = get_employee(session, entity_id, employee_id)
     with entity_context(session, entity_id):
         require_entity_context()
         accrued = period_accrued_minor(
@@ -431,7 +359,11 @@ def get_salary_period_status(
         paid = period_paid_minor(
             session, employee_id, period_year=period_year, period_month=period_month
         )
-        salary_target = period_salary_minor if period_salary_minor is not None else accrued
+        salary_target = resolve_period_salary_target(
+            period_salary_minor=period_salary_minor,
+            accrued=accrued,
+            monthly_salary_minor=employee.monthly_salary_minor,
+        )
         remaining = period_remaining_minor(
             session,
             employee_id,
@@ -594,7 +526,7 @@ def record_payment(
     )
     _settle_advance(session, entity_id, employee_id, payload.payment_date, payload.actor_id)
     with entity_context(session, entity_id):
-        return StaffPaymentResponse(
+        response = StaffPaymentResponse(
             journal_entry_id=result.journal_entry.id,
             staff_ledger_entry=_staff_entry_read(
                 session, result.staff_ledger_entry, entity_id=entity_id
@@ -605,6 +537,11 @@ def record_payment(
                 result.fx_ledger_entry.id if result.fx_ledger_entry else None
             ),
         )
+    # Remember after response is built — this helper commits and expires ORM rows.
+    set_monthly_salary(
+        session, entity_id, employee_id, payload.period_salary_minor
+    )
+    return response
 
 
 def _staff_row_for_correction(
