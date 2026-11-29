@@ -24,8 +24,8 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | *(none)* |
-| **Next up**              | Optional: full-screen command search |
+| **Active slice**         | Staff stack merge (#5 → #6 → #8) |
+| **Next up**              | Merge apply-advance settle, then truth/edit, then quiet copy |
 | **Last completed slice** | **Apply-advance stamps pay periods** (`v0.staff-period-advance-settle`) |
 | **Last commit/tag**      | `v0.staff-period-advance-settle` |
 
@@ -62,6 +62,7 @@
 
 | Work                                                                             | Tag / commit                                      | Status         | Do **not** duplicate                                                                                                       |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Transaction peek everywhere (subledgers + GL + notes)                            | `v0.transaction-peek-everywhere`                  | done           | Leave subledger rows Edit/Void-only; rebuild a second drawer |
 | Prominent tabs & filter chips (segment track on all section pages)               | `v0.prominent-tabs`                               | done           | Restore underline SectionTabs; tiny FilterChips; hand-roll delivery/payment pickers |
 | Apply-advance stamps open pay periods (FIFO)                                     | `v0.staff-period-advance-settle`                  | done           | Leave apply-advance untagged so month remaining stays open after settle |
 | Delete restaurant on Backups tab only                                            | `v0.settings-delete-on-backups`                   | done           | Show Delete restaurant under every Settings tab again |

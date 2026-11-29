@@ -71,6 +71,20 @@ def list_journal_entries(
     )
 
 
+@router.get("/entries/by-id/{entry_id}", response_model=JournalEntryOut)
+def get_journal_entry(
+    entity_id: uuid.UUID,
+    entry_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    _: None = Depends(member_read_guard),
+) -> JournalEntryOut:
+    """Transaction peek — one entry with lines, account labels, related note."""
+    try:
+        return service.get_journal_entry(session, entity_id, entry_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.get("/entries/{entry_id}/actions", response_model=LedgerEntryActionsOut)
 def get_entry_actions(
     entity_id: uuid.UUID,

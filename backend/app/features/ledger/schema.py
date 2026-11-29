@@ -52,6 +52,8 @@ class JournalEntryLineOut(BaseModel):
     amount_kurus: int
     side: AccountNormalBalance
     line_number: int
+    #: Filled on single-entry peek (`GET …/entries/{id}`); list leaves it null.
+    account_label: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -70,6 +72,10 @@ class JournalEntryOut(BaseModel):
     voided_at: datetime | None
     created_at: datetime
     lines: list[JournalEntryLineOut]
+    #: Extra note from a linked subledger (e.g. expense.notes), when present.
+    #: List endpoints leave this null; single-entry peek may fill it.
+    related_note: str | None = None
+    related_note_label: str | None = None
 
     model_config = {"from_attributes": True}
 

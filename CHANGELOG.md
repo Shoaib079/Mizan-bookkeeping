@@ -10,6 +10,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 - **Apply-advance stamps pay periods (`v0.staff-period-advance-settle`).** Auto-settle / apply-advance attributes settlement to open months (FIFO) so Pay salary month remaining / already paid match Salary owed after an advance clears the rest. Extra-days-only leftover stays untagged.
 
+- **Transaction peek everywhere (`v0.transaction-peek-everywhere`).** Clicking a posted row on staff / partner / customer / FX wallet / expenses / supplier activity / general ledger opens the same TransactionPeek drawer as Recent transactions — note, related notes (expense notes, invoice/dekont ref), journal lines with account labels, correction chain, Open in flow. New `GET /entities/{id}/ledger/entries/{entry_id}` for subledger peeks. Vitest guards + pytest for peek payload.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

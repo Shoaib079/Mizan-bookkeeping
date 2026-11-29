@@ -24,7 +24,7 @@
 | **Last completed slice** | Apply-advance stamps pay periods (`v0.staff-period-advance-settle`) |
 | **Last tag** | `v0.staff-period-advance-settle` |
 | **Unpushed** | no |
-| **Active slice** | — |
-| **Next up** | Optional: full-screen command search |
-| **Exact next action** | Owner decide next UX slice |
-| **Gate** | Idle |
+| **Active slice** | Staff stack merge (#5 → #6 → #8) |
+| **Next up** | Merge #5 into main, then #6, then #8 |
+| **Exact next action** | Owner merges PR #5 after conflict resolve |
+| **Gate** | Verify |
