@@ -37,6 +37,8 @@ describe("TransferForm account loading (source)", () => {
   it("loads cash+bank via shared helper — not the unfiltered accounts list", () => {
     const source = sourceDeclaring("TransferForm");
     expect(source).toContain("loadBankAndCashAccounts");
+    expect(source).toContain("mainTillAccount(items)");
+    expect(source).toContain("cashHomeReferenceAccount(items)");
     expect(source).not.toContain("/banking/accounts?limit=100");
     expect(source).not.toMatch(/account_kind=foreign_currency/);
     expect(source).not.toMatch(/account_kind=credit_card/);
@@ -50,5 +52,12 @@ describe("TransferForm account loading (source)", () => {
     );
     expect(broken).not.toContain("loadBankAndCashAccounts(entityId)");
     expect(source).toContain("loadBankAndCashAccounts(entityId)");
+  });
+
+  it("offers one-tap swap direction control", () => {
+    const source = sourceDeclaring("TransferForm");
+    expect(source).toContain("Swap direction");
+    expect(source).toContain("swapTransferDirection");
+    expect(source).toContain("ArrowUpDown");
   });
 });
