@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Count cash / Close day as-of session date (`v0.cash-count-as-of-session`).** Changing the session date reloads Main Drawer book expected for that day (`GET .../cash/drawer-sessions/expected`). Close-day over/short compares counted vs `balance_as_of_kurus` on `session_date`, so yesterday ignores later movements. Vitest + pytest guards.
+
 - **Staff pay month/staff refresh salary (`v0.staff-payment-month-salary-refresh`).** After draft-persist (#13), changing pay month or staff kept the previous period’s salary in the field so the new month never prefills. Now period salary + net-to-pay clear and reload for the new context; note, extra days, and funding still stay.
 
 - **Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`).** Changing payment date, pay month, or staff member while Pay salary is open no longer clears salary, cash, extra days, note, or funding picks. Full reset only on closed→open (and after a successful post). Period status still reloads for the new context; empty cash still prefills net-to-pay. Also unblocked vitest after transaction-peek: staff/partner/supplier render tests mock `useOpenJournalPeek`; peek-everywhere guard uses `sourceDeclaring`.

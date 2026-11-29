@@ -34,6 +34,8 @@ describe("Count cash vs Close day split", () => {
     expect(close).not.toContain("CashDrawerPicker");
     expect(ref).toContain("Reference only");
     expect(ref).toContain("data-testid=\"main-till-reference\"");
+    expect(count).toContain("useCashDrawerExpectedBalance");
+    expect(close).toContain("useCashDrawerExpectedBalance");
   });
 
   it("Close day posts then opens send-part-home (float stays in Main)", () => {

@@ -39,6 +39,7 @@ import {
   parseTryToKurus,
 } from "@/lib/money";
 import { todayTrDate } from "@/lib/dates";
+import { useCashDrawerExpectedBalance } from "@/lib/use-cash-drawer-expected";
 
 export type UseCashDrawerCloseDayArgs = {
   open: boolean;
@@ -192,7 +193,13 @@ export function useCashDrawerCloseDay({
   const tillAccount = mainTillAccount(cashAccounts);
   const homeAccount = cashHomeReferenceAccount(cashAccounts);
   const selectedAccount = tillAccount;
-  const expectedKurus = selectedAccount?.balance_kurus ?? null;
+  const expectedKurus = useCashDrawerExpectedBalance({
+    open: open && onForm,
+    entityId,
+    moneyAccountId,
+    dateText,
+    liveBalanceKurus: selectedAccount?.balance_kurus ?? null,
+  });
   const noteLines = denominationLinesFromQuantities(quantities);
   const notesTotal = denominationTotalKurus(noteLines);
   const draftActive = !isCashCountDraftEmpty(draftSnapshot);

@@ -779,3 +779,99 @@ def test_cash_drawer_api_e2e(client: TestClient, db_session, cash_setup) -> None
     )
     assert unlock_resp.status_code == 201
 
+
+
+def test_eod_close_expected_is_as_of_session_date_not_live(db_session, cash_setup) -> None:
+    """Closing an earlier day must ignore later movements (owner: count yesterday)."""
+    entity_id = cash_setup["entity_id"]
+    drawer = cash_setup["drawer"]
+    revenue_id = cash_setup["accounts"][SALES_REVENUE_CODE]
+
+    cash_posting.post_cash_movement(
+        db_session,
+        entity_id,
+        money_account_id=drawer.id,
+        movement_date=date(2026, 4, 10),
+        direction=CashMovementDirection.IN,
+        amount_kurus=100_000,
+        offset_account_id=revenue_id,
+        description="Yesterday sales",
+        actor_id=cash_setup["actor_id"],
+    )
+    cash_posting.post_cash_movement(
+        db_session,
+        entity_id,
+        money_account_id=drawer.id,
+        movement_date=date(2026, 4, 11),
+        direction=CashMovementDirection.IN,
+        amount_kurus=40_000,
+        offset_account_id=revenue_id,
+        description="Today sales",
+        actor_id=cash_setup["actor_id"],
+    )
+
+    with entity_context(db_session, entity_id):
+        gl = db_session.get(Account, drawer.gl_account_id)
+        assert gl is not None
+        from app.core.ledger.balances import balance_as_of_kurus
+
+        assert balance_as_of_kurus(db_session, gl, date(2026, 4, 11)) == 140_000
+        assert balance_as_of_kurus(db_session, gl, date(2026, 4, 10)) == 100_000
+
+    close = _close_drawer_day(
+        db_session,
+        entity_id,
+        drawer_id=drawer.id,
+        session_date=date(2026, 4, 10),
+        counted_balance_kurus=100_000,
+        actor_id=cash_setup["actor_id"],
+    )
+
+    assert close.session.expected_balance_kurus == 100_000
+    assert close.session.over_short_kurus == 0
+    assert close.close_journal_entry is None
+
+
+def test_drawer_expected_as_of_excludes_later_movements(
+    client: TestClient, db_session, cash_setup
+) -> None:
+    entity_id = cash_setup["entity_id"]
+    drawer = cash_setup["drawer"]
+    revenue_id = cash_setup["accounts"][SALES_REVENUE_CODE]
+
+    cash_posting.post_cash_movement(
+        db_session,
+        entity_id,
+        money_account_id=drawer.id,
+        movement_date=date(2026, 5, 1),
+        direction=CashMovementDirection.IN,
+        amount_kurus=70_000,
+        offset_account_id=revenue_id,
+        description="Day 1",
+        actor_id=cash_setup["actor_id"],
+    )
+    cash_posting.post_cash_movement(
+        db_session,
+        entity_id,
+        money_account_id=drawer.id,
+        movement_date=date(2026, 5, 2),
+        direction=CashMovementDirection.IN,
+        amount_kurus=30_000,
+        offset_account_id=revenue_id,
+        description="Day 2",
+        actor_id=cash_setup["actor_id"],
+    )
+
+    as_of = client.get(
+        f"/entities/{entity_id}/cash/drawer-sessions/expected"
+        f"?money_account_id={drawer.id}&as_of=2026-05-01"
+    )
+    assert as_of.status_code == 200
+    assert as_of.json()["expected_balance_kurus"] == 70_000
+
+    later = client.get(
+        f"/entities/{entity_id}/cash/drawer-sessions/expected"
+        f"?money_account_id={drawer.id}&as_of=2026-05-02"
+    )
+    assert later.status_code == 200
+    assert later.json()["expected_balance_kurus"] == 100_000

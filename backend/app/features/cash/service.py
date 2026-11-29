@@ -9,16 +9,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.cash.posting import close_cash_drawer_session, post_cash_movement, reopen_cash_drawer_session
+from app.core.chart_of_accounts.models import Account
+from app.core.ledger.balances import balance_as_of_kurus
 from app.core.listing import (
     ListParams,
     date_range_filters,
     fetch_paginated,
 )
 from app.db.session import entity_context, require_entity_context
+from app.features.banking.models import MoneyAccount, MoneyAccountKind
 from app.features.cash.models import CashDrawerSession, CashMovement
 from app.features.cash.schema import (
     CashDrawerCloseDayRequest,
     CashDrawerCloseResponse,
+    CashDrawerExpectedRead,
     CashDrawerReopenRequest,
     CashDrawerSessionDetail,
     CashDrawerSessionRead,
@@ -146,6 +150,34 @@ def get_cash_drawer_session(
         return CashDrawerSessionDetail(
             **_to_session_read(drawer_session).model_dump(),
             movements=[_to_movement_read(movement) for movement in movements],
+        )
+
+
+def get_cash_drawer_expected(
+    session: Session,
+    entity_id: uuid.UUID,
+    *,
+    money_account_id: uuid.UUID,
+    as_of: date,
+) -> CashDrawerExpectedRead:
+    """Book balance for a cash drawer through as_of (Count cash / Close day preview)."""
+    if entity_service.get_entity(session, entity_id) is None:
+        raise LookupError("Entity not found")
+
+    with entity_context(session, entity_id):
+        require_entity_context()
+        money_account = session.get(MoneyAccount, money_account_id)
+        if money_account is None:
+            raise LookupError("Money account not found")
+        if money_account.account_kind != MoneyAccountKind.CASH:
+            raise ValueError("money account must be a cash drawer")
+        gl_account = session.get(Account, money_account.gl_account_id)
+        if gl_account is None:
+            raise LookupError("Cash drawer GL account not found")
+        return CashDrawerExpectedRead(
+            money_account_id=money_account_id,
+            as_of=as_of,
+            expected_balance_kurus=balance_as_of_kurus(session, gl_account, as_of),
         )
 
 

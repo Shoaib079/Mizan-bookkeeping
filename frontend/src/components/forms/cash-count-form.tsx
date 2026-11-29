@@ -39,6 +39,7 @@ import {
   formatTry,
   parseTryToKurus,
 } from "@/lib/money";
+import { useCashDrawerExpectedBalance } from "@/lib/use-cash-drawer-expected";
 import { cn } from "@/lib/utils";
 import { todayTrDate } from "@/lib/dates";
 
@@ -170,7 +171,13 @@ export function CashCountForm({
   const tillAccount = mainTillAccount(cashAccounts);
   const homeAccount = cashHomeReferenceAccount(cashAccounts);
   const selectedAccount = tillAccount;
-  const expectedKurus = selectedAccount?.balance_kurus ?? null;
+  const expectedKurus = useCashDrawerExpectedBalance({
+    open,
+    entityId,
+    moneyAccountId,
+    dateText,
+    liveBalanceKurus: selectedAccount?.balance_kurus ?? null,
+  });
   const noteLines = denominationLinesFromQuantities(quantities);
   const notesTotal = denominationTotalKurus(noteLines);
   const draftActive = !isCashCountDraftEmpty(draftSnapshot);

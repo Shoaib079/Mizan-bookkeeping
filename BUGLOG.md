@@ -2,6 +2,16 @@
 
 Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
+## 2026-11-29 — Count cash date kept today’s book balance
+
+**Symptom:** Record → Count cash (or Close day): changing session date to yesterday still showed today’s “Should be in the till” figure — could not count/close a past day against that day’s books.
+
+**Root cause:** Preview used live `money_accounts.balance_kurus`. Close-day posting used `gl_balance_kurus()` with no as-of date, so expected ignored `session_date` and included later movements.
+
+**Fix:** Close expected = `balance_as_of_kurus(..., session_date)`. Preview via `GET .../cash/drawer-sessions/expected?money_account_id=&as_of=`. Count cash / Close day load expected via `useCashDrawerExpectedBalance` when the date is complete.
+
+**Guarding tests:** `test_eod_close_expected_is_as_of_session_date_not_live`, `test_drawer_expected_as_of_excludes_later_movements`, `cash-drawer-expected.test.ts`.
+
 ## 2026-11-29 — Staff pay form wiped draft on date / staff change
 
 **Symptom:** Record → Payment → Staff: typing salary/cash/extra/note, then changing the date, month, or staff member cleared the fields — had to re-enter everything before posting.

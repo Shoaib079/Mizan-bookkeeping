@@ -87,6 +87,12 @@ class CashDrawerCloseResponse(BaseModel):
     close_journal_entry_id: uuid.UUID | None
 
 
+class CashDrawerExpectedRead(BaseModel):
+    money_account_id: uuid.UUID
+    as_of: date
+    expected_balance_kurus: int
+
+
 class CashDrawerReopenRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=512)
     actor_id: OptionalActorId = None
