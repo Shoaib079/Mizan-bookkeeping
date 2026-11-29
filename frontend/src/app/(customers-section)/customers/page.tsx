@@ -36,6 +36,19 @@ import {
   customerDirectoryBalanceLabel,
 } from "@/lib/customer-balance";
 
+/** Hub receivables omit settled customers — missing after a successful load is ₺0.
+ * Missing while loading / after a failed fetch must not look Settled. */
+function customerDirectoryBalanceMinor(
+  balances: Map<string, number>,
+  customerId: string,
+  opts: { loading: boolean; failed: boolean },
+): number | undefined {
+  if (opts.failed) return undefined;
+  if (balances.has(customerId)) return balances.get(customerId);
+  if (opts.loading) return undefined;
+  return 0;
+}
+
 export default function CustomersPage() {
   const { entityId } = useEntity();
   const { showWrite } = useWriteChrome();
@@ -63,7 +76,14 @@ export default function CustomersPage() {
             </DataTableHead>
             <DataTableBody>
               {items.map((row) => {
-                const balance = balancesState.balances.get(row.id) ?? 0;
+                const balance = customerDirectoryBalanceMinor(
+                  balancesState.balances,
+                  row.id,
+                  {
+                    loading: balancesState.loading,
+                    failed: Boolean(balancesState.error),
+                  },
+                );
                 const forexSummary = formatForexBalanceSummary(
                   balancesState.forex.get(row.id),
                 );
@@ -89,6 +109,7 @@ export default function CustomersPage() {
                       <DirectoryBalanceCell
                         balanceMinor={balance}
                         party="customer"
+                        loading={balancesState.loading && balance === undefined}
                         formatAbs={(abs) => formatTry(abs)}
                       />
                       {forexSummary && (
@@ -107,7 +128,14 @@ export default function CustomersPage() {
   const CustomerCards = () => (
             <MobileCardList>
               {items.map((row) => {
-                const balance = balancesState.balances.get(row.id) ?? 0;
+                const balance = customerDirectoryBalanceMinor(
+                  balancesState.balances,
+                  row.id,
+                  {
+                    loading: balancesState.loading,
+                    failed: Boolean(balancesState.error),
+                  },
+                );
                 const forexSummary = formatForexBalanceSummary(
                   balancesState.forex.get(row.id),
                 );
@@ -130,6 +158,7 @@ export default function CustomersPage() {
                       <DirectoryBalanceCell
                         balanceMinor={balance}
                         party="customer"
+                        loading={balancesState.loading && balance === undefined}
                         formatAbs={(abs) => formatTry(abs)}
                       />
                     }
@@ -176,7 +205,7 @@ export default function CustomersPage() {
           : "Select a restaurant in the sidebar"
       }
       summary={
-        entityId && (
+        entityId && !balancesState.error ? (
           <EntityBalanceSticker
             label={customerDirectoryBalanceLabel(balancesState.totalKurus)}
             caption="Across all customers."
@@ -186,7 +215,7 @@ export default function CustomersPage() {
             format={balancesState.loading ? () => "…" : formatTry}
             className="sm:ml-0 sm:max-w-none"
           />
-        )
+        ) : undefined
       }
       skeletonColumns={4}
       isEmpty={Boolean(entityId) && items.length === 0}

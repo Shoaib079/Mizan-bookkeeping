@@ -5,6 +5,7 @@
 import {
   type CorrectableExpenseRow,
 } from "@/components/forms/correct-expense-form";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { SubledgerRowActions } from "@/components/ledger/subledger-row-actions";
 import { MobileCardList, MobileCardRow } from "@/components/ui/mobile-card-list";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/mobile-ledger-card";
 import { formatTrDate, formatTry } from "@/lib/money";
 import { isPendingReviewStatus } from "@/lib/review-status";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type Props = {
   items: CorrectableExpenseRow[];
@@ -27,6 +29,8 @@ export function ExpensesReviewMobileCards({
   onCorrect,
   onVoid,
 }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
   return (
     <MobileCardList>
       {items.map((row) => {
@@ -40,6 +44,16 @@ export function ExpensesReviewMobileCards({
           <MobileCardRow
             key={row.id}
             title={description}
+            onClick={
+              row.journal_entry_id
+                ? () =>
+                    void openJournalPeek({
+                      journalEntryId: row.journal_entry_id!,
+                      relatedNote: row.notes,
+                      relatedNoteLabel: "Notes",
+                    })
+                : undefined
+            }
             meta={
               <>
                 <span>Expense</span>
@@ -59,26 +73,28 @@ export function ExpensesReviewMobileCards({
             }
             leadingIcon={isVoided ? undefined : moneyLeadingIcon(signed)}
             trailing={
-              row.status === "posted" ? (
-                <SubledgerRowActions
-                  row={{
-                    display_kind: "effective",
-                    journal_entry_id: row.journal_entry_id,
-                  }}
-                  voidConfirmDetail={expenseVoidConfirmDetail(row)}
-                  onEdit={() => onCorrect(row)}
-                  onVoid={() =>
-                    onVoid({
-                      expense_id: row.id,
-                      description,
-                    })
-                  }
-                />
-              ) : isPendingReviewStatus(row.status) ? (
-                <span className="text-xs text-muted-foreground">
-                  Confirm via Record
-                </span>
-              ) : undefined
+              <PeekActionsStop>
+                {row.status === "posted" ? (
+                  <SubledgerRowActions
+                    row={{
+                      display_kind: "effective",
+                      journal_entry_id: row.journal_entry_id,
+                    }}
+                    voidConfirmDetail={expenseVoidConfirmDetail(row)}
+                    onEdit={() => onCorrect(row)}
+                    onVoid={() =>
+                      onVoid({
+                        expense_id: row.id,
+                        description,
+                      })
+                    }
+                  />
+                ) : isPendingReviewStatus(row.status) ? (
+                  <span className="text-xs text-muted-foreground">
+                    Confirm via Record
+                  </span>
+                ) : undefined}
+              </PeekActionsStop>
             }
           />
         );

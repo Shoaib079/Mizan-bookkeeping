@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-import { CashDrawerPicker } from "@/components/forms/cash-drawer-picker";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Dialog } from "@/components/ui/dialog";
@@ -49,7 +48,6 @@ export function ManualDailySalesForm({
   useEffect(() => {
     if (open) submitIdempotency.resetSubmit();
   }, [open, submitIdempotency]);
-  const [cashAccounts, setCashAccounts] = useState<MoneyAccount[]>([]);
   const [zReportEnabled, setZReportEnabled] = useState(false);
   const [moneyAccountId, setMoneyAccountId] = useState("");
   const [dateText, setDateText] = useState("");
@@ -68,7 +66,6 @@ export function ManualDailySalesForm({
       ),
       isEntitySettingEnabled(entityId, "card_tips_z_report_enabled"),
     ]);
-    setCashAccounts(accountsRes.items);
     setZReportEnabled(zEnabled);
     const drawerId = defaultMainDrawerId(
       accountsRes.items.map((a) => ({
@@ -251,12 +248,6 @@ export function ManualDailySalesForm({
             {formatTry(cardKurus)}). The day will route to Needs Review.
           </ValidationHint>
         )}
-        <CashDrawerPicker
-          id="sales-drawer"
-          accounts={cashAccounts}
-          value={moneyAccountId}
-          onValueChange={setMoneyAccountId}
-        />
         {error && (
           <div className="space-y-1">
             <p className="text-sm text-destructive">{error}</p>

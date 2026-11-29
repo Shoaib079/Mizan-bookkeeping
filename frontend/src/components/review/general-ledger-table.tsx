@@ -7,6 +7,11 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 
 import type { CorrectableLedgerEntry } from "@/components/forms/correct-ledger-entry-form";
 import { GlEntryActions } from "@/components/ledger/gl-entry-actions";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
+import {
+  useTransactionPeek,
+  type PeekEntry,
+} from "@/components/ledger/transaction-drawer";
 import {
   EntryDetailPanel,
   type JournalEntryLine,
@@ -76,6 +81,27 @@ export function GeneralLedgerTable({
   onNavigateEntry,
 }: GeneralLedgerTableProps) {
   const isMobile = useIsMobileShell();
+  const { openTransaction } = useTransactionPeek();
+
+  function openPeek(row: JournalEntryRow) {
+    const peek: PeekEntry = {
+      id: row.id,
+      entry_date: row.entry_date,
+      description: row.description,
+      source: row.source,
+      status: row.status,
+      reverses_entry_id: row.reverses_entry_id,
+      reversed_by_entry_id: row.reversed_by_entry_id,
+      amends_entry_id: row.amends_entry_id,
+      amended_by_entry_id: row.amended_by_entry_id,
+      lines: row.lines.map((line) => ({
+        amount_kurus: line.amount_kurus,
+        side: line.side,
+        account_label: accountLabel(line.account_id),
+      })),
+    };
+    openTransaction(peek);
+  }
 
   return (
     <>
@@ -136,6 +162,7 @@ export function GeneralLedgerTable({
                   <MobileCardRow
                     key={row.id}
                     title={row.description}
+                    onClick={() => openPeek(row)}
                     meta={
                       <>
                         <span>
@@ -153,34 +180,36 @@ export function GeneralLedgerTable({
                     amountClassName={moneyAmountClassName(totalKurus)}
                     leadingIcon={moneyLeadingIcon(totalKurus)}
                     trailing={
-                      <div className="mt-1 flex flex-wrap justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="h-8 px-2 text-xs"
-                          aria-expanded={expanded}
-                          onClick={() =>
-                            onExpandedIdChange((current) =>
-                              current === row.id ? null : row.id,
-                            )
-                          }
-                        >
-                          {expanded ? "Hide" : "Lines"}
-                        </Button>
-                        <GlEntryActions
-                          row={row}
-                          onGenericEdit={() =>
-                            onCorrectTarget({
-                              id: row.id,
-                              entry_date: row.entry_date,
-                              description: row.description,
-                              source: row.source,
-                              lines: row.lines,
-                            })
-                          }
-                          onSaved={onSaved}
-                        />
-                      </div>
+                      <PeekActionsStop>
+                        <div className="mt-1 flex flex-wrap justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-8 px-2 text-xs"
+                            aria-expanded={expanded}
+                            onClick={() =>
+                              onExpandedIdChange((current) =>
+                                current === row.id ? null : row.id,
+                              )
+                            }
+                          >
+                            {expanded ? "Hide" : "Lines"}
+                          </Button>
+                          <GlEntryActions
+                            row={row}
+                            onGenericEdit={() =>
+                              onCorrectTarget({
+                                id: row.id,
+                                entry_date: row.entry_date,
+                                description: row.description,
+                                source: row.source,
+                                lines: row.lines,
+                              })
+                            }
+                            onSaved={onSaved}
+                          />
+                        </div>
+                      </PeekActionsStop>
                     }
                   />
                 );
@@ -224,32 +253,36 @@ export function GeneralLedgerTable({
                     <tr
                       id={`ledger-entry-${row.id}`}
                       className={cn(
+                        "cursor-pointer",
                         row.id === focusId
                           ? "bg-primary/5 hover:bg-muted/20"
                           : "hover:bg-muted/20",
                         journalEntryRowClassName(row.status),
                       )}
+                      onClick={() => openPeek(row)}
                     >
                       <DataTableCell>
-                        <button
-                          type="button"
-                          className="rounded p-1 text-muted-foreground hover:text-foreground"
-                          aria-expanded={expanded}
-                          aria-label={
-                            expanded ? "Collapse entry" : "Expand entry"
-                          }
-                          onClick={() =>
-                            onExpandedIdChange((current) =>
-                              current === row.id ? null : row.id,
-                            )
-                          }
-                        >
-                          {expanded ? (
-                            <ChevronDown className="size-4" />
-                          ) : (
-                            <ChevronRight className="size-4" />
-                          )}
-                        </button>
+                        <PeekActionsStop>
+                          <button
+                            type="button"
+                            className="rounded p-1 text-muted-foreground hover:text-foreground"
+                            aria-expanded={expanded}
+                            aria-label={
+                              expanded ? "Collapse entry" : "Expand entry"
+                            }
+                            onClick={() =>
+                              onExpandedIdChange((current) =>
+                                current === row.id ? null : row.id,
+                              )
+                            }
+                          >
+                            {expanded ? (
+                              <ChevronDown className="size-4" />
+                            ) : (
+                              <ChevronRight className="size-4" />
+                            )}
+                          </button>
+                        </PeekActionsStop>
                       </DataTableCell>
                       <DataTableCell>
                         {formatTrDate(row.entry_date)}
@@ -268,19 +301,21 @@ export function GeneralLedgerTable({
                         {formatTry(entryTotalKurus(row.lines))}
                       </DataTableCell>
                       <DataTableCell align="right">
-                        <GlEntryActions
-                          row={row}
-                          onGenericEdit={() =>
-                            onCorrectTarget({
-                              id: row.id,
-                              entry_date: row.entry_date,
-                              description: row.description,
-                              source: row.source,
-                              lines: row.lines,
-                            })
-                          }
-                          onSaved={onSaved}
-                        />
+                        <PeekActionsStop>
+                          <GlEntryActions
+                            row={row}
+                            onGenericEdit={() =>
+                              onCorrectTarget({
+                                id: row.id,
+                                entry_date: row.entry_date,
+                                description: row.description,
+                                source: row.source,
+                                lines: row.lines,
+                              })
+                            }
+                            onSaved={onSaved}
+                          />
+                        </PeekActionsStop>
                       </DataTableCell>
                     </tr>
                     {expanded && (

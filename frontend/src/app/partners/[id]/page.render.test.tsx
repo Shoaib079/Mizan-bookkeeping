@@ -71,6 +71,10 @@ vi.mock("@/lib/use-entity-access", () => ({
 vi.mock("@/components/layout/app-shell", () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock("@/lib/use-open-journal-peek", () => ({
+  useOpenJournalPeek: () => ({ openJournalPeek: vi.fn(), loadingId: null }),
+}));
+vi.mock("@/lib/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 /** Every dialog becomes a marker carrying the prop that identifies it.
  *

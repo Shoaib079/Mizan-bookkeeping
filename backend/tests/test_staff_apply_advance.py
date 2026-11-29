@@ -370,3 +370,100 @@ def test_extra_days_accrual_is_correctable_and_keeps_day_count(
     with entity_context(db_session, entity_id):
         # Owed follows the corrected figure, not the original 380_000.
         assert staff_ledger.remaining_accrual_minor(db_session, employee_id) == 475_000
+
+
+def test_apply_advance_stamps_period_so_month_remaining_clears(
+    db_session, staff_setup
+) -> None:
+    """Screenshot bug: Salary owed 0 but month remaining still 12k.
+
+    Partial cash pay leaves period open; later apply-advance must stamp that
+    period so period_paid / period_remaining match the settled books.
+    """
+    entity_id = staff_setup["entity_id"]
+    employee_id = staff_setup["employee_id"]
+    drawer = staff_setup["drawer"]
+
+    staff_posting.post_period_salary_payment(
+        db_session,
+        entity_id,
+        employee_id,
+        payment_date=date(2026, 11, 15),
+        cash_minor=2_200_000,
+        period_year=2026,
+        period_month=11,
+        period_salary_minor=3_400_000,
+        description="November salary part",
+        actor_id=ACTOR_ID,
+        payment_account_id=drawer.gl_account_id,
+    )
+    with entity_context(db_session, entity_id):
+        assert staff_ledger.period_remaining_minor(
+            db_session,
+            employee_id,
+            period_year=2026,
+            period_month=11,
+            period_salary_minor=3_400_000,
+        ) == 1_200_000
+        assert staff_ledger.remaining_accrual_minor(db_session, employee_id) == 1_200_000
+
+    _advance(db_session, entity_id, employee_id, drawer, 1_200_000, date(2026, 11, 20))
+
+    staff_posting.post_apply_advance(
+        db_session,
+        entity_id,
+        employee_id,
+        applied_date=date(2026, 11, 20),
+        description="Advance settled against salary owed",
+        actor_id=ACTOR_ID,
+    )
+
+    with entity_context(db_session, entity_id):
+        assert staff_ledger.remaining_accrual_minor(db_session, employee_id) == 0
+        assert staff_ledger.outstanding_advance_minor(db_session, employee_id) == 0
+        assert staff_ledger.period_paid_minor(
+            db_session, employee_id, period_year=2026, period_month=11
+        ) == 3_400_000
+        assert staff_ledger.period_remaining_minor(
+            db_session,
+            employee_id,
+            period_year=2026,
+            period_month=11,
+            period_salary_minor=3_400_000,
+        ) == 0
+
+
+def test_apply_advance_fifo_across_two_open_periods(db_session, staff_setup) -> None:
+    entity_id = staff_setup["entity_id"]
+    employee_id = staff_setup["employee_id"]
+    drawer = staff_setup["drawer"]
+
+    _accrue(db_session, entity_id, employee_id, 500_000, 2026, 9)
+    _accrue(db_session, entity_id, employee_id, 800_000, 2026, 10)
+    _advance(db_session, entity_id, employee_id, drawer, 1_000_000, date(2026, 10, 31))
+
+    staff_posting.post_apply_advance(
+        db_session,
+        entity_id,
+        employee_id,
+        applied_date=date(2026, 10, 31),
+        description="Apply advance",
+        actor_id=ACTOR_ID,
+    )
+
+    with entity_context(db_session, entity_id):
+        assert staff_ledger.period_paid_minor(
+            db_session, employee_id, period_year=2026, period_month=9
+        ) == 500_000
+        assert staff_ledger.period_paid_minor(
+            db_session, employee_id, period_year=2026, period_month=10
+        ) == 500_000
+        assert staff_ledger.period_remaining_minor(
+            db_session,
+            employee_id,
+            period_year=2026,
+            period_month=10,
+            period_salary_minor=800_000,
+        ) == 300_000
+        assert staff_ledger.outstanding_advance_minor(db_session, employee_id) == 0
+        assert staff_ledger.remaining_accrual_minor(db_session, employee_id) == 300_000

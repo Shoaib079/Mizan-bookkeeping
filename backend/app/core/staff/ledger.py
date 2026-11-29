@@ -191,7 +191,13 @@ def period_accrued_minor(
 def period_paid_minor(
     session: Session, employee_id: uuid.UUID, *, period_year: int, period_month: int
 ) -> int:
-    """Cash + advance-applied salary settled for one pay period (positive kuruş)."""
+    """Settled salary for one pay period (positive kuruş).
+
+    Sums period-tagged ``SALARY_PAYMENT`` rows. Those rows already include the
+    advance portion when cash+apply share a payment, and apply-advance stamps
+    the same period on its ``SALARY_PAYMENT`` slices (FIFO). Do not also add
+    ``ADVANCE_APPLIED`` — that would double-count.
+    """
     from app.core.staff.ledger_effective import period_paid_minor_effective
 
     return period_paid_minor_effective(

@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Staff saved monthly salary (`v0.staff-monthly-salary`) |
-| **Last tag** | `v0.staff-monthly-salary` |
-| **Unpushed** | no |
-| **Active slice** | — |
-| **Next up** | Optional: full-screen command search |
-| **Exact next action** | Owner decide next UX slice |
-| **Gate** | Idle |
+| **Last completed slice** | Staff saved monthly salary (PR #4) + main staff UX |
+| **Last tag** | `v0.staff-monthly-salary` (Alembic → `100` after #3) |
+| **Unpushed** | yes — PR #4 rebased for 099 collision |
+| **Active slice** | Unblock #4 after #3 |
+| **Next up** | Merge #3 then #4 |
+| **Exact next action** | Push #4 with mig `100` |
+| **Gate** | Verify |

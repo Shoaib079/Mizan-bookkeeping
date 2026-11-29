@@ -50,3 +50,29 @@ export function staffSalaryContextCashText(
   if (defaultCashMinor == null) return "";
   return formatCashPrefill(defaultCashMinor, isTry);
 }
+
+/** Full draft reset only on closed→open — never while the dialog stays open. */
+export function shouldInitStaffSalaryOpenSession(
+  sessionAlreadyActive: boolean,
+): boolean {
+  return !sessionAlreadyActive;
+}
+
+/** Prefill cash only when empty — never overwrite a typed draft. */
+export function shouldPrefillStaffSalaryCash(cashText: string): boolean {
+  return cashText.trim() === "";
+}
+
+/**
+ * On staff/month change: refresh period-derived amounts (salary + cash) so the
+ * new month's salary shows; keep note / extra days / funding as typed draft.
+ */
+export function staffSalaryPeriodAmountResetOnContextChange(args: {
+  defaultCashMinor?: number;
+  lockCashAmount: boolean;
+}): { clearSalary: boolean; clearCash: boolean } {
+  return {
+    clearSalary: true,
+    clearCash: args.defaultCashMinor == null && !args.lockCashAmount,
+  };
+}

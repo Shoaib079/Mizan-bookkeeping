@@ -4,6 +4,14 @@
 
 **Why:** Owner should not retype the same monthly figure every month; changing it once should stick until changed again.
 
+## 2026-11-29 — Apply-advance stamps open pay periods (FIFO)
+
+**Choice:** `post_apply_advance` (including auto-settle after staff writes) attributes its `SALARY_PAYMENT` / `ADVANCE_APPLIED` rows to open months oldest-first. Leftover against unperiodized owed (e.g. extra days) stays untagged.
+
+**Why:** Without period tags, Pay salary showed month remaining > 0 after books were settled (Salary owed 0) — owner typed the false remainder and it previewed as a new advance.
+
+**Rejected:** Redefining Salary owed = month remaining (would invite double cash pay). Counting `ADVANCE_APPLIED` in `period_paid` (would double-count payment-time apply).
+
 ## 2026-08-24 — Button colours match sticker language (accepted-live)
 
 **Choice:** Shared `Button` colours are **accepted-live everywhere**:
