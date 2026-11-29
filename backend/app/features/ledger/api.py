@@ -71,7 +71,7 @@ def list_journal_entries(
     )
 
 
-@router.get("/entries/{entry_id}", response_model=JournalEntryOut)
+@router.get("/entries/by-id/{entry_id}", response_model=JournalEntryOut)
 def get_journal_entry(
     entity_id: uuid.UUID,
     entry_id: uuid.UUID,

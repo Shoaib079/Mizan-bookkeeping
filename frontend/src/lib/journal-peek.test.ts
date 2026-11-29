@@ -5,7 +5,7 @@ import { journalPeekUrl, peekEntryFromApi } from "@/lib/journal-peek";
 describe("journal peek mapping", () => {
   it("builds the single-entry URL", () => {
     expect(journalPeekUrl("ent-1", "je-9")).toBe(
-      "/entities/ent-1/ledger/entries/je-9",
+      "/entities/ent-1/ledger/entries/by-id/je-9",
     );
   });
 

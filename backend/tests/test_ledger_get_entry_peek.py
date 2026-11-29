@@ -60,7 +60,7 @@ def test_get_journal_entry_returns_lines_with_account_labels(
     entry_id = _post_manual(db_session, restaurant_a.id)
 
     response = client.get(
-        f"/entities/{restaurant_a.id}/ledger/entries/{entry_id}",
+        f"/entities/{restaurant_a.id}/ledger/entries/by-id/{entry_id}",
     )
     assert response.status_code == 200, response.text
     body = response.json()
@@ -99,7 +99,7 @@ def test_get_journal_entry_includes_expense_notes(client, db_session, restaurant
     assert created.journal_entry_id is not None
 
     response = client.get(
-        f"/entities/{restaurant_a.id}/ledger/entries/{created.journal_entry_id}",
+        f"/entities/{restaurant_a.id}/ledger/entries/by-id/{created.journal_entry_id}",
     )
     assert response.status_code == 200, response.text
     body = response.json()
@@ -110,6 +110,6 @@ def test_get_journal_entry_includes_expense_notes(client, db_session, restaurant
 def test_get_journal_entry_404(client, restaurant_a):
     missing = uuid.uuid4()
     response = client.get(
-        f"/entities/{restaurant_a.id}/ledger/entries/{missing}",
+        f"/entities/{restaurant_a.id}/ledger/entries/by-id/{missing}",
     )
     assert response.status_code == 404

@@ -32,7 +32,7 @@ export type OpenJournalPeekSeed = {
 };
 
 export function journalPeekUrl(entityId: string, entryId: string): string {
-  return `/entities/${entityId}/ledger/entries/${entryId}`;
+  return `/entities/${entityId}/ledger/entries/by-id/${entryId}`;
 }
 
 export function peekEntryFromApi(
