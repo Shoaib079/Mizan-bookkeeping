@@ -112,7 +112,7 @@ export default function DeliveryPage() {
                 <div>
                   <h2 className="text-sm font-semibold">{p.platform_name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    Clearing {p.clearing_account_code}
+                    GL clearing {p.clearing_account_code}
                     {!p.is_active && " · inactive"}
                   </p>
                 </div>
@@ -140,12 +140,21 @@ export default function DeliveryPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Balance left</dt>
+                  <dt className="text-muted-foreground">
+                    Platform remainder
+                  </dt>
                   <dd className="tabular-nums">
                     {formatTry(p.balance_left_kurus)}
                   </dd>
                 </div>
               </dl>
+              {p.clearing_balance_kurus !== p.balance_left_kurus && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  GL clearing and platform remainder can differ — clearing is
+                  the books balance on {p.clearing_account_code}; remainder is
+                  gross sales minus bank received minus commission posted.
+                </p>
+              )}
               <div className="mt-4 border-t border-border pt-4">
                 <DeliveryCommissionInvoices
                   entityId={entityId}

@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Staff advance display quiet (ZAI-13).** Zero-net auto-settle rows read “Cleared against advance” (not “Advance applied” with Amount 0 ghost copy). Dropped forever “incl. from/held as advance” microcopy on ledger rows. Delivery hub labels GL clearing vs platform remainder and explains when they differ.
+
 - **Truth / edit fixes (cash FIFO + GL credit-note toast + directory dashes).** Cash and partner-funded period salary stamp settlement across open months (FIFO), same shape as apply-advance; period-pay stamps extra days onto the dialog month. GL Edit/Void toasts when the capability check refuses (credit notes). Supplier/customer directories show — while balances load or fail instead of fake Settled ₺0.
 
 - **Apply-advance stamps pay periods (`v0.staff-period-advance-settle`).** Auto-settle / apply-advance attributes settlement to open months (FIFO) so Pay salary month remaining / already paid match Salary owed after an advance clears the rest. Extra-days-only leftover stays untagged.
