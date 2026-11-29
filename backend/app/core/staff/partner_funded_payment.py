@@ -206,6 +206,8 @@ def post_partner_funded_period_salary(
                 per_day_minor=per_day_minor,
                 description=extra_desc,
                 actor_id=actor_id,
+                period_year=period_year,
+                period_month=period_month,
             )
 
         # Same advance math as cash `post_period_salary_payment`.
@@ -246,33 +248,16 @@ def post_partner_funded_period_salary(
             source=JournalEntrySource.PARTNER_SALARY_FRONTED,
         )
 
-        staff_entry: StaffLedgerEntry | None = None
-        if payable_cleared > 0:
-            staff_entry = staff_ledger.persist_staff_ledger_entry(
-                session,
-                employee_id,
-                movement_date=payment_date,
-                movement_type=StaffMovementType.SALARY_PAYMENT,
-                amount_minor=-payable_cleared,
-                description=description,
-                actor_id=actor_id,
-                journal_entry_id=journal_entry.id,
-                period_year=period_year,
-                period_month=period_month,
-            )
-            if advance_applied_minor > 0:
-                staff_ledger.persist_staff_ledger_entry(
-                    session,
-                    employee_id,
-                    movement_date=payment_date,
-                    movement_type=StaffMovementType.ADVANCE_APPLIED,
-                    amount_minor=advance_applied_minor,
-                    description=f"{description} — advance applied",
-                    actor_id=actor_id,
-                    journal_entry_id=journal_entry.id,
-                    period_year=period_year,
-                    period_month=period_month,
-                )
+        staff_entry = staff_posting._persist_fifo_salary_settlement_rows(
+            session,
+            employee_id=employee_id,
+            payment_date=payment_date,
+            description=description,
+            actor_id=actor_id,
+            journal_entry_id=journal_entry.id,
+            payable_cleared=payable_cleared,
+            advance_applied_minor=advance_applied_minor,
+        )
 
         if excess_advance_minor > 0:
             excess_row = staff_ledger.persist_staff_ledger_entry(

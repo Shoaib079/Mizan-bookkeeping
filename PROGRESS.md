@@ -23,8 +23,8 @@
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
 | **Last completed slice** | Apply-advance stamps pay periods (`v0.staff-period-advance-settle`) |
 | **Last tag** | `v0.staff-period-advance-settle` |
-| **Unpushed** | no |
+| **Unpushed** | yes — `cursor/staff-truth-edit-fixes-899d` (FIFO cash/partner + GL toast + directory dashes) |
 | **Active slice** | Staff stack merge (#5 → #6 → #8) |
 | **Next up** | Merge #5 into main, then #6, then #8 |
-| **Exact next action** | Owner merges PR #5 after conflict resolve |
+| **Exact next action** | Owner merges PR #5, then #6, then #8 |
 | **Gate** | Verify |
