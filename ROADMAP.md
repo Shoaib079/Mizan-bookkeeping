@@ -24,10 +24,10 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | — (month salary refresh PR open) |
-| **Next up**              | Merge `v0.staff-payment-month-salary-refresh` |
-| **Last completed slice** | **Staff pay month/staff salary refresh** (`v0.staff-payment-month-salary-refresh`) |
-| **Last commit/tag**      | `v0.staff-payment-month-salary-refresh` (PR open) |
+| **Active slice**         | Count cash / Close day as-of session date (PR open) |
+| **Next up**              | Merge `v0.cash-count-as-of-session` |
+| **Last completed slice** | **Count cash / Close day as-of session date** (`v0.cash-count-as-of-session`) |
+| **Last commit/tag**      | `v0.cash-count-as-of-session` (PR open) |
 
 
 **FINANCIAL_AUDIT is now closed except F2.** F1 resolved; **F3 closed (close-time snapshot), F4 closed (year-end close), F5 closed (override), F6 mitigated (hint).** **F2 (no output VAT → P&L is not tax basis) remains the only substantive finding**, and is a deliberate deferral: these books are a management view, and the mali müşavir files from invoices. **Fixed assets / depreciation are knowingly absent** (owner decision 2026-07-27, DECISIONS.md) — a capital purchase is expensed, so a big-purchase month understates profit while cash stays correct.
@@ -1965,6 +1965,7 @@ Ordered from the 2026-08-20 read-only audits (A = detail pages, B = Excel/PDF). 
 
 | Date       | Slice                                           | Commit/tag                                             | Summary                                                                                                                                                                                                                                                       |
 | ---------- | ----------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-29 | Count cash / Close day as-of session date           | `v0.cash-count-as-of-session`                | Expected books follow session date (`balance_as_of` + `?as_of=` preview); yesterday ignores later movements |
 | 2026-11-29 | Apply-advance stamps pay periods                    | `v0.staff-period-advance-settle`             | FIFO period tags on apply-advance so month remaining clears with Salary owed |
 | 2026-09-05 | Delete restaurant on Backups only                   | `v0.settings-delete-on-backups`               | Delete this restaurant only on Backups tab |
 | 2026-09-05 | Banking hub drop New transfer                       | `v0.banking-hub-no-new-transfer`              | Remove hub New transfer button/dialog; Transfers sticker only |

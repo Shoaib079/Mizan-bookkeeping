@@ -8,7 +8,7 @@ import { formatTry } from "@/lib/money";
 type Props = {
   till: MoneyAccountLeaf | null;
   home: MoneyAccountLeaf | null;
-  /** Expected / books balance for the till (same as till.balance when loaded). */
+  /** Expected books for the session date (as-of), not necessarily live today. */
   expectedKurus?: number | null;
 };
 

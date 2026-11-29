@@ -20,11 +20,11 @@ from app.core.cash.guards import (
 from app.core.chart_of_accounts.default_chart import CASH_OVER_SHORT_CODE
 from app.core.chart_of_accounts.models import Account
 from app.core.chart_of_accounts.types import AccountNormalBalance
+from app.core.ledger.balances import balance_as_of_kurus
 from app.core.ledger.models import JournalEntry, JournalEntrySource
 from app.core.ledger.posting import InvalidAccountError, PostingLine, prepare_journal_entry
 from app.db.base import utcnow
 from app.db.session import entity_context, require_entity_context
-from app.features.banking import service as banking_service
 from app.features.banking.models import MoneyAccount, MoneyAccountKind
 from app.features.cash.models import (
     CashDrawerAuditAction,
@@ -374,11 +374,11 @@ def close_cash_drawer_session(
         money_account = _validate_cash_money_account(
             session, entity_id, drawer_session.money_account_id
         )
-
-        expected_balance_kurus = banking_service.gl_balance_kurus(
-            session,
-            money_account.gl_account_id,
-            AccountNormalBalance.DEBIT,
+        gl_account = session.get(Account, money_account.gl_account_id)
+        if gl_account is None:
+            raise InvalidAccountError("Cash drawer GL account not found")
+        expected_balance_kurus = balance_as_of_kurus(
+            session, gl_account, drawer_session.session_date
         )
         over_short_kurus = counted_balance_kurus - expected_balance_kurus
 

@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`, #13) |
-| **Last tag** | `v0.staff-payment-draft-persist` |
-| **Unpushed** | yes — `cursor/staff-payment-month-salary-refresh-899d` |
-| **Active slice** | Staff pay month/staff salary refresh |
-| **Next up** | Owner merges refresh PR |
+| **Last completed slice** | Count cash / Close day as-of session date |
+| **Last tag** | *(pending)* `v0.cash-count-as-of-session` |
+| **Unpushed** | yes — `cursor/cash-count-as-of-session-date-899d` |
+| **Active slice** | Count cash as-of session date |
+| **Next up** | Owner merges PR |
 | **Exact next action** | Push + open PR |
 | **Gate** | Verify |

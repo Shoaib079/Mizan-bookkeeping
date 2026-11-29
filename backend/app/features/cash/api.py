@@ -22,6 +22,7 @@ from app.features.cash.schema import (
     CashDrawerCloseDayRequest,
     CashDrawerCloseRequest,
     CashDrawerCloseResponse,
+    CashDrawerExpectedRead,
     CashDrawerReopenRequest,
     CashDrawerSessionDetail,
     CashDrawerSessionRead,
@@ -85,6 +86,27 @@ def list_cash_drawer_sessions(
         limit=list_params.limit,
         offset=list_params.offset,
     )
+
+
+@sessions_router.get("/expected", response_model=CashDrawerExpectedRead)
+def get_cash_drawer_expected(
+    entity_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    _: None = Depends(member_read_guard),
+    money_account_id: uuid.UUID = Query(...),
+    as_of: date = Query(...),
+) -> CashDrawerExpectedRead:
+    try:
+        return cash_service.get_cash_drawer_expected(
+            session,
+            entity_id,
+            money_account_id=money_account_id,
+            as_of=as_of,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @sessions_router.get("/{session_id}", response_model=CashDrawerSessionDetail)
