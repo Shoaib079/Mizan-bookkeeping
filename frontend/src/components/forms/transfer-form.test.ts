@@ -56,10 +56,16 @@ describe("TransferForm account loading (source)", () => {
     expect(source).toContain("loadCashAccounts(entityId)");
   });
 
-  it("offers one-tap swap direction control", () => {
+  it("offers one-tap swap direction control between From and To", () => {
     const source = sourceDeclaring("TransferForm");
     expect(source).toContain("Swap direction");
     expect(source).toContain("swapTransferDirection");
     expect(source).toContain("ArrowUpDown");
+    const fromIdx = source.indexOf('htmlFor="xfer-from"');
+    const swapIdx = source.indexOf("Swap direction");
+    const toIdx = source.indexOf('htmlFor="xfer-to"');
+    expect(fromIdx).toBeGreaterThan(-1);
+    expect(swapIdx).toBeGreaterThan(fromIdx);
+    expect(toIdx).toBeGreaterThan(swapIdx);
   });
 });
