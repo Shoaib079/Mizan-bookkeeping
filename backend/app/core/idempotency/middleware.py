@@ -53,8 +53,17 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 path=path,
                 idempotency_key=idempotency_key,
             )
-            if existing is not None and not idempotency_service.is_duplicate_record_response(
-                existing.status_code, existing.response_body
+            # Replay successes only. Legacy rows may still hold a cached 4xx from
+            # before we stopped storing failures — ignore those so a corrected
+            # retry is not glued to the old error.
+            if (
+                existing is not None
+                and idempotency_service.is_successful_idempotency_status(
+                    existing.status_code
+                )
+                and not idempotency_service.is_duplicate_record_response(
+                    existing.status_code, existing.response_body
+                )
             ):
                 return _cached_response(existing.status_code, existing.response_body)
         finally:

@@ -55,4 +55,20 @@ describe("createSubmitIdempotencyStore", () => {
     const afterReset = store.beginSubmit();
     expect(afterReset).toBe("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   });
+
+  it("failSubmit clears the key so a corrected retry is not stuck", () => {
+    vi.stubGlobal("crypto", {
+      randomUUID: vi
+        .fn()
+        .mockReturnValueOnce("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
+        .mockReturnValueOnce("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
+    });
+
+    const store = createSubmitIdempotencyStore();
+    const first = store.beginSubmit();
+    store.failSubmit();
+    const afterFail = store.beginSubmit();
+    expect(afterFail).not.toBe(first);
+    expect(afterFail).toBe("dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+  });
 });

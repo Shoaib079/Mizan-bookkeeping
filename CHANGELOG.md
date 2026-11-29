@@ -6,6 +6,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 **Companions:** `ROADMAP.md` (phase/slice + Companion files table) · `PROGRESS.md` (resume point) · `HARDENING_PLAN.md` (bug classes + owed) · `BUGLOG.md` · `FINANCIAL_AUDIT.md` · `POST_LAUNCH_PLAN.md`
 
+## 2026-11-29
+
+- **Form retry + FX calc.** Idempotency no longer caches 4xx (and ignores legacy error rows), so correcting a failed submit and posting again works without refresh. FX buy/sell derive rate from amount + TRY (and still TRY from amount × rate); failed FX submits clear the client key.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

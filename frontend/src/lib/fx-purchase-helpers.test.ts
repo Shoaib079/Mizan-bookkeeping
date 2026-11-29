@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   clearFxAmountFieldsOnCurrencySwitch,
+  computeRateKurusFromNativeAndTry,
   computeTryCostKurusFromRate,
   fxPurchaseDescriptionForApi,
   fxWalletToggleLabel,
@@ -17,6 +18,26 @@ describe("computeTryCostKurusFromRate", () => {
   it("returns null when inputs are incomplete", () => {
     expect(computeTryCostKurusFromRate("", "34,50")).toBeNull();
     expect(computeTryCostKurusFromRate("100,00", "")).toBeNull();
+  });
+});
+
+describe("computeRateKurusFromNativeAndTry", () => {
+  it("derives rate from foreign amount and TRY paid", () => {
+    expect(computeRateKurusFromNativeAndTry("100,00", "3.450,00")).toBe(3_450);
+    expect(computeRateKurusFromNativeAndTry("1,00", "34,50")).toBe(3_450);
+  });
+
+  it("round-trips with computeTryCostKurusFromRate", () => {
+    const tryCost = computeTryCostKurusFromRate("100,00", "34,50");
+    expect(tryCost).toBe(345_000);
+    expect(
+      computeRateKurusFromNativeAndTry("100,00", "3.450,00"),
+    ).toBe(3_450);
+  });
+
+  it("returns null when inputs are incomplete", () => {
+    expect(computeRateKurusFromNativeAndTry("", "3.450,00")).toBeNull();
+    expect(computeRateKurusFromNativeAndTry("100,00", "")).toBeNull();
   });
 });
 
@@ -52,6 +73,7 @@ describe("clearFxAmountFieldsOnCurrencySwitch", () => {
       rateText: "",
       tryCostText: "",
       tryCostTouched: false,
+      rateTouched: false,
     });
   });
 });

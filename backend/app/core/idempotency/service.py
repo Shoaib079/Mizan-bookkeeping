@@ -111,6 +111,16 @@ def decode_response_body(raw: bytes, content_type: str | None) -> Any:
         return raw.decode("utf-8", errors="replace")
 
 
+def is_successful_idempotency_status(status_code: int) -> bool:
+    """Only successful replies are safe to replay.
+
+    Caching 4xx meant a validation error stuck to the Idempotency-Key: the
+    owner corrected the form, resubmitted, and got the same error until they
+    refreshed (new key). 5xx were already skipped; 4xx must be too.
+    """
+    return 200 <= status_code < 300
+
+
 def store_record(
     session: Session,
     *,
@@ -121,7 +131,7 @@ def store_record(
     status_code: int,
     response_body: Any,
 ) -> IdempotencyRecord | None:
-    if status_code >= 500:
+    if not is_successful_idempotency_status(status_code):
         return None
     if is_duplicate_record_response(status_code, response_body):
         return None
