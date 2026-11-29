@@ -2,6 +2,16 @@
 
 Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
+## 2026-11-29 — Pay salary month remaining stayed open after advance settle
+
+**Symptom:** Salary 34k, cash paid 22k, Salary owed / Net to pay 0,00, but month remaining still 12k; typing 12k showed “Extra becomes advance.” Owner: shouldn’t need last month’s story — what’s in front of me should be true.
+
+**Root cause:** `post_apply_advance` (auto-settle path) wrote `SALARY_PAYMENT` / `ADVANCE_APPLIED` with **no period tags**. `period_paid` only sums period-tagged `SALARY_PAYMENT`, so period counters ignored the settle while `remaining_accrual` correctly went to 0.
+
+**Fix:** FIFO-allocate apply-advance across open pay periods and stamp those rows. Untagged leftover only for unperiodized owed (extra days).
+
+**Guarding tests:** `test_apply_advance_stamps_period_so_month_remaining_clears`, `test_apply_advance_fifo_across_two_open_periods`.
+
 ## 2026-08-23 — App flickered every ~15 seconds (membership poll)
 
 **Symptom:** Whole UI flashed / flickered about every 15 seconds after the app was already loaded.

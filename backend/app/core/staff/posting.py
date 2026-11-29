@@ -662,27 +662,41 @@ def post_apply_advance(
             actor_id=actor_id,
             source=JournalEntrySource.STAFF_PAYMENT,
         )
-        staff_entry = staff_ledger.persist_staff_ledger_entry(
-            session,
-            employee_id,
-            movement_date=applied_date,
-            movement_type=StaffMovementType.SALARY_PAYMENT,
-            amount_minor=-apply_minor,
-            description=description,
-            actor_id=actor_id,
-            journal_entry_id=journal_entry.id,
-        )
-        staff_ledger.persist_staff_ledger_entry(
-            session,
-            employee_id,
-            movement_date=applied_date,
-            movement_type=StaffMovementType.ADVANCE_APPLIED,
-            amount_minor=apply_minor,
-            description=f"{description} — advance applied",
-            actor_id=actor_id,
-            journal_entry_id=journal_entry.id,
-        )
+        # Stamp open pay periods FIFO so Pay salary "month remaining" sees the
+        # settle (untagged rows left period_paid short and remaining falsely open).
+        from app.core.staff.apply_advance_periods import allocate_apply_across_periods
 
+        slices = allocate_apply_across_periods(session, employee_id, apply_minor)
+        staff_entry: StaffLedgerEntry | None = None
+        for period_year, period_month, slice_minor in slices:
+            payment_row = staff_ledger.persist_staff_ledger_entry(
+                session,
+                employee_id,
+                movement_date=applied_date,
+                movement_type=StaffMovementType.SALARY_PAYMENT,
+                amount_minor=-slice_minor,
+                description=description,
+                actor_id=actor_id,
+                journal_entry_id=journal_entry.id,
+                period_year=period_year,
+                period_month=period_month,
+            )
+            if staff_entry is None:
+                staff_entry = payment_row
+            staff_ledger.persist_staff_ledger_entry(
+                session,
+                employee_id,
+                movement_date=applied_date,
+                movement_type=StaffMovementType.ADVANCE_APPLIED,
+                amount_minor=slice_minor,
+                description=f"{description} — advance applied",
+                actor_id=actor_id,
+                journal_entry_id=journal_entry.id,
+                period_year=period_year,
+                period_month=period_month,
+            )
+
+        assert staff_entry is not None
         session.commit()
         session.refresh(journal_entry)
         session.refresh(staff_entry)

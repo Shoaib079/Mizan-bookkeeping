@@ -6,6 +6,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 **Companions:** `ROADMAP.md` (phase/slice + Companion files table) · `PROGRESS.md` (resume point) · `HARDENING_PLAN.md` (bug classes + owed) · `BUGLOG.md` · `FINANCIAL_AUDIT.md` · `POST_LAUNCH_PLAN.md`
 
+## 2026-11-29
+
+- **Apply-advance stamps pay periods (`v0.staff-period-advance-settle`).** Auto-settle / apply-advance attributes settlement to open months (FIFO) so Pay salary month remaining / already paid match Salary owed after an advance clears the rest. Extra-days-only leftover stays untagged.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

@@ -21,8 +21,8 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Delete restaurant on Backups only (`v0.settings-delete-on-backups`) |
-| **Last tag** | `v0.settings-delete-on-backups` |
+| **Last completed slice** | Apply-advance stamps pay periods (`v0.staff-period-advance-settle`) |
+| **Last tag** | `v0.staff-period-advance-settle` |
 | **Unpushed** | no |
 | **Active slice** | — |
 | **Next up** | Optional: full-screen command search |
