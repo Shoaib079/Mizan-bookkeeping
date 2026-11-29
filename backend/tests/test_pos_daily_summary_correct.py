@@ -231,7 +231,7 @@ def test_correct_duplicate_posted_date_422(client, pos_correct_setup) -> None:
         },
     )
     assert response.status_code == 422
-    assert "already exists" in response.json()["detail"].lower()
+    assert "already exist" in response.json()["detail"].lower()
 
     still_posted = client.get(
         f"/entities/{entity_id}/pos/daily-summaries/{second_id}"

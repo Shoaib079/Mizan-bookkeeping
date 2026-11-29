@@ -22,6 +22,10 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 - **Transaction peek everywhere (`v0.transaction-peek-everywhere`).** Clicking a posted row on staff / partner / customer / FX wallet / expenses / supplier activity / general ledger opens the same TransactionPeek drawer as Recent transactions — note, related notes (expense notes, invoice/dekont ref), journal lines with account labels, correction chain, Open in flow. New `GET /entities/{id}/ledger/entries/{entry_id}` for subledger peeks. Vitest guards + pytest for peek payload.
 
+## 2026-11-28
+
+- **Same-day cash + card sales (`v0.same-day-cash-card-sales`).** Cash-only and card-only daily sales may both post for the same business day (different sides). A second post of the same side is blocked (“Cash/Card sales for DD.MM already exist”). Soft warning when the other side is still missing — does not block. Migration `099` replaces the one-row-per-day unique index with per-side uniques. Correct / void unchanged. Pytest + vitest + tsc + eslint + next build green.
+
 ## 2026-09-05
 
 - **Delete restaurant on Backups only (`v0.settings-delete-on-backups`).** “Delete this restaurant” no longer appears under every Settings tab — only on Backups, below Backup now. Vitest settings-tabs guard updated.

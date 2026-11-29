@@ -153,6 +153,8 @@ class PosDailySummaryRead(BaseModel):
     card_sales_batch_id: uuid.UUID | None
     cash_movement_id: uuid.UUID | None
     created_at: datetime
+    #: Soft advisories (e.g. missing cash or card side for the day) — never blocks.
+    warnings: list[str] = Field(default_factory=list)
 
 
 class PosDailySummaryListOut(PaginatedListOut[PosDailySummaryRead]):

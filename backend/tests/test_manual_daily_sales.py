@@ -122,7 +122,7 @@ def test_zero_sales_rejected(db_session, restaurant_a) -> None:
         )
 
 
-def test_duplicate_date_rejected(db_session, restaurant_a) -> None:
+def test_duplicate_same_side_rejected(db_session, restaurant_a) -> None:
     drawer, _ = _setup(db_session, restaurant_a)
 
     daily_summary_service.create_manual_daily_sales(
@@ -137,13 +137,86 @@ def test_duplicate_date_rejected(db_session, restaurant_a) -> None:
         ),
     )
 
-    with pytest.raises(daily_summary_service.PosDailySummaryConfirmError):
+    with pytest.raises(
+        daily_summary_service.PosDailySummaryConfirmError, match="already exist"
+    ):
         daily_summary_service.create_manual_daily_sales(
             db_session,
             restaurant_a.id,
             ManualDailySalesRequest(
                 sales_date=SALES_DATE,
                 cash_kurus=20_000,
+                card_kurus=0,
+                money_account_id=drawer.id,
+                actor_id=ACTOR_ID,
+            ),
+        )
+
+
+def test_cash_then_card_same_day_allowed(db_session, restaurant_a) -> None:
+    """Complementary sides for one day post separately — Decisions §9 channels."""
+    drawer, accounts = _setup(db_session, restaurant_a)
+    revenue_id = accounts[SALES_REVENUE_CODE].id
+    clearing_id = accounts[CARD_SALES_CLEARING_CODE].id
+    day = date(2026, 6, 26)
+
+    cash_result = daily_summary_service.create_manual_daily_sales(
+        db_session,
+        restaurant_a.id,
+        ManualDailySalesRequest(
+            sales_date=day,
+            cash_kurus=40_000,
+            card_kurus=0,
+            money_account_id=drawer.id,
+            actor_id=ACTOR_ID,
+        ),
+    )
+    assert cash_result.status == PosDailySummaryStatus.POSTED.value
+    assert "No card sales recorded for this day yet" in cash_result.warnings
+
+    card_result = daily_summary_service.create_manual_daily_sales(
+        db_session,
+        restaurant_a.id,
+        ManualDailySalesRequest(
+            sales_date=day,
+            cash_kurus=0,
+            card_kurus=25_000,
+            money_account_id=drawer.id,
+            actor_id=ACTOR_ID,
+        ),
+    )
+    assert card_result.status == PosDailySummaryStatus.POSTED.value
+    assert card_result.warnings == []
+
+    assert _gl_balance(db_session, restaurant_a.id, revenue_id, AccountNormalBalance.CREDIT) == 65_000
+    assert _gl_balance(db_session, restaurant_a.id, clearing_id, AccountNormalBalance.DEBIT) == 25_000
+
+
+def test_second_cash_after_cash_only_blocked(db_session, restaurant_a) -> None:
+    drawer, _ = _setup(db_session, restaurant_a)
+    day = date(2026, 6, 27)
+
+    daily_summary_service.create_manual_daily_sales(
+        db_session,
+        restaurant_a.id,
+        ManualDailySalesRequest(
+            sales_date=day,
+            cash_kurus=15_000,
+            card_kurus=0,
+            money_account_id=drawer.id,
+            actor_id=ACTOR_ID,
+        ),
+    )
+
+    with pytest.raises(
+        daily_summary_service.PosDailySummaryConfirmError, match="Cash sales"
+    ):
+        daily_summary_service.create_manual_daily_sales(
+            db_session,
+            restaurant_a.id,
+            ManualDailySalesRequest(
+                sales_date=day,
+                cash_kurus=5_000,
                 card_kurus=0,
                 money_account_id=drawer.id,
                 actor_id=ACTOR_ID,

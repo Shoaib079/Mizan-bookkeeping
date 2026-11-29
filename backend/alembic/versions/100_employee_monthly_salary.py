@@ -5,8 +5,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "099_employee_monthly_salary"
-down_revision: Union[str, None] = "098_statement_bounce_pairs"
+revision: str = "100_employee_monthly_salary"
+down_revision: Union[str, None] = "099_pos_daily_summary_side_unique"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
