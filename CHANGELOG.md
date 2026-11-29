@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`).** Changing payment date, pay month, or staff member while Pay salary is open no longer clears salary, cash, extra days, note, or funding picks. Full reset only on closed→open (and after a successful post). Period status still reloads for the new context; empty cash still prefills net-to-pay. Also unblocked vitest after transaction-peek: staff/partner/supplier render tests mock `useOpenJournalPeek`; peek-everywhere guard uses `sourceDeclaring`.
+
 - **Staff advance display quiet (ZAI-13).** Zero-net auto-settle rows read “Cleared against advance” (not “Advance applied” with Amount 0 ghost copy). Dropped forever “incl. from/held as advance” microcopy on ledger rows. Delivery hub labels GL clearing vs platform remainder and explains when they differ.
 
 - **Truth / edit fixes (cash FIFO + GL credit-note toast + directory dashes).** Cash and partner-funded period salary stamp settlement across open months (FIFO), same shape as apply-advance; period-pay stamps extra days onto the dialog month. GL Edit/Void toasts when the capability check refuses (credit notes). Supplier/customer directories show — while balances load or fail instead of fake Settled ₺0.

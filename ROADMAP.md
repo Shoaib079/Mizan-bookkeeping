@@ -24,10 +24,10 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | Staff stack merge (#5 → #6 → #8) |
-| **Next up**              | Merge apply-advance settle, then truth/edit, then quiet copy |
-| **Last completed slice** | **Apply-advance stamps pay periods** (`v0.staff-period-advance-settle`) |
-| **Last commit/tag**      | `v0.staff-period-advance-settle` (WIP #6 truth/edit + ZAI-13 UX) |
+| **Active slice**         | — (draft-persist ready for merge) |
+| **Next up**              | Merge `v0.staff-payment-draft-persist`; continue Phase 13 parking lot |
+| **Last completed slice** | **Keep staff payment draft across date/staff** (`v0.staff-payment-draft-persist`) |
+| **Last commit/tag**      | `v0.staff-payment-draft-persist` (PR open) |
 
 
 **FINANCIAL_AUDIT is now closed except F2.** F1 resolved; **F3 closed (close-time snapshot), F4 closed (year-end close), F5 closed (override), F6 mitigated (hint).** **F2 (no output VAT → P&L is not tax basis) remains the only substantive finding**, and is a deliberate deferral: these books are a management view, and the mali müşavir files from invoices. **Fixed assets / depreciation are knowingly absent** (owner decision 2026-07-27, DECISIONS.md) — a capital purchase is expensed, so a big-purchase month understates profit while cash stays correct.
@@ -62,6 +62,7 @@
 
 | Work                                                                             | Tag / commit                                      | Status         | Do **not** duplicate                                                                                                       |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Keep staff payment draft across date / month / staff                             | `v0.staff-payment-draft-persist`                  | done           | Wipe salary/cash/extra/note when payment date or employee changes while dialog stays open |
 | Transaction peek everywhere (subledgers + GL + notes)                            | `v0.transaction-peek-everywhere`                  | done           | Leave subledger rows Edit/Void-only; rebuild a second drawer |
 | Prominent tabs & filter chips (segment track on all section pages)               | `v0.prominent-tabs`                               | done           | Restore underline SectionTabs; tiny FilterChips; hand-roll delivery/payment pickers |
 | Apply-advance stamps open pay periods (FIFO)                                     | `v0.staff-period-advance-settle`                  | done           | Leave apply-advance untagged so month remaining stays open after settle |

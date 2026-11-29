@@ -40,6 +40,9 @@ vi.mock("@/lib/use-entity-access", () => ({
 }));
 
 vi.mock("@/lib/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/use-open-journal-peek", () => ({
+  useOpenJournalPeek: () => ({ openJournalPeek: vi.fn(), loadingId: null }),
+}));
 
 afterEach(() => {
   cleanup();
