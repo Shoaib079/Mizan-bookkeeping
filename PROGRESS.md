@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Transaction peek everywhere (`v0.transaction-peek-everywhere`) |
-| **Last tag** | *(tag after merge)* |
-| **Unpushed** | yes — `cursor/transaction-peek-everywhere-899d` |
-| **Active slice** | Transaction peek everywhere |
-| **Next up** | Push/PR → CI |
-| **Exact next action** | Open PR to main |
+| **Last completed slice** | Apply-advance stamps pay periods (`v0.staff-period-advance-settle`) |
+| **Last tag** | `v0.staff-period-advance-settle` |
+| **Unpushed** | no |
+| **Active slice** | Staff stack merge (#5 → #6 → #8) |
+| **Next up** | Merge #5 into main, then #6, then #8 |
+| **Exact next action** | Owner merges PR #5 after conflict resolve |
 | **Gate** | Verify |
