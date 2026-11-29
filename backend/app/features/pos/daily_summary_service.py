@@ -30,6 +30,12 @@ from app.core.listing import (
     fetch_paginated,
 )
 from app.features.entities import service as entity_service
+from app.features.pos.daily_summary_sides import (
+    PosDailySummarySideConflictError,
+    assert_sales_sides_available,
+    day_warnings_after_post,
+    format_summary_date_tr,
+)
 from app.features.pos.models import PosDailySummary, PosDailySummaryStatus
 from app.features.pos.schema import (
     ConfirmPosDailySummaryRequest,
@@ -60,7 +66,9 @@ def _require_entity(session: Session, entity_id: uuid.UUID) -> None:
         raise LookupError("Entity not found")
 
 
-def _to_read(summary: PosDailySummary) -> PosDailySummaryRead:
+def _to_read(
+    summary: PosDailySummary, *, warnings: list[str] | None = None
+) -> PosDailySummaryRead:
     return PosDailySummaryRead(
         id=summary.id,
         entity_id=summary.entity_id,
@@ -83,6 +91,20 @@ def _to_read(summary: PosDailySummary) -> PosDailySummaryRead:
         card_sales_batch_id=summary.card_sales_batch_id,
         cash_movement_id=summary.cash_movement_id,
         created_at=summary.created_at,
+        warnings=list(warnings or ()),
+    )
+
+
+def _side_conflict_as_confirm_error(exc: PosDailySummarySideConflictError) -> None:
+    raise PosDailySummaryConfirmError(str(exc)) from exc
+
+
+def _integrity_is_side_unique(exc: IntegrityError) -> bool:
+    msg = str(exc.orig)
+    return (
+        "uq_pos_daily_summaries_entity_date_posted_cash" in msg
+        or "uq_pos_daily_summaries_entity_date_posted_card" in msg
+        or "uq_pos_daily_summaries_entity_date_posted" in msg
     )
 
 
@@ -105,12 +127,9 @@ def _find_by_fingerprint(
         )
 
 
-def _format_summary_date_tr(summary_date: date) -> str:
-    return summary_date.strftime("%d.%m")
-
-
 def _duplicate_date_review_reason(summary_date: date) -> str:
-    return f"A summary for {_format_summary_date_tr(summary_date)} already exists"
+    """Upload/review copy when another summary already covers this day."""
+    return f"A summary for {format_summary_date_tr(summary_date)} already exists"
 
 
 def _find_active_summary_for_date(
@@ -125,23 +144,6 @@ def _find_active_summary_for_date(
         query = select(PosDailySummary).where(
             PosDailySummary.summary_date == summary_date,
             PosDailySummary.status != PosDailySummaryStatus.REJECTED.value,
-        )
-        if exclude_id is not None:
-            query = query.where(PosDailySummary.id != exclude_id)
-        return session.scalar(query.limit(1))
-
-
-def _find_posted_summary_for_date(
-    session: Session,
-    entity_id: uuid.UUID,
-    summary_date: date,
-    *,
-    exclude_id: uuid.UUID | None = None,
-) -> PosDailySummary | None:
-    with entity_context(session, entity_id):
-        query = select(PosDailySummary).where(
-            PosDailySummary.summary_date == summary_date,
-            PosDailySummary.status == PosDailySummaryStatus.POSTED.value,
         )
         if exclude_id is not None:
             query = query.where(PosDailySummary.id != exclude_id)
@@ -458,17 +460,24 @@ def confirm_pos_daily_summary_intake(
         )
 
     sales_date = payload.summary_date or summary.summary_date or date.today()
-    if _find_posted_summary_for_date(
-        session, entity_id, sales_date, exclude_id=summary.id
-    ) is not None:
-        raise PosDailySummaryConfirmError(_duplicate_date_review_reason(sales_date))
-
     cash_kurus = (
         payload.cash_kurus if payload.cash_kurus is not None else summary.cash_kurus
     )
     card_kurus = (
         payload.card_kurus if payload.card_kurus is not None else summary.card_kurus
     )
+
+    try:
+        existing_sides = assert_sales_sides_available(
+            session,
+            entity_id,
+            sales_date,
+            cash_kurus=cash_kurus,
+            card_kurus=card_kurus,
+            exclude_id=summary.id,
+        )
+    except PosDailySummarySideConflictError as exc:
+        _side_conflict_as_confirm_error(exc)
 
     if status == PosDailySummaryStatus.NEEDS_REVIEW:
         if payload.cash_kurus is None or payload.card_kurus is None:
@@ -519,13 +528,18 @@ def confirm_pos_daily_summary_intake(
         raise PosDailySummaryConfirmError(str(exc)) from exc
     except IntegrityError as exc:
         session.rollback()
-        if "uq_pos_daily_summaries_entity_date_posted" in str(exc.orig):
+        if _integrity_is_side_unique(exc):
             raise PosDailySummaryConfirmError(
                 _duplicate_date_review_reason(sales_date)
             ) from exc
         raise
 
-    return _to_read(result.summary)
+    return _to_read(
+        result.summary,
+        warnings=day_warnings_after_post(
+            existing_sides, cash_kurus=cash_kurus, card_kurus=card_kurus
+        ),
+    )
 
 
 def reject_pos_daily_summary(
@@ -558,60 +572,32 @@ def create_manual_daily_sales(
     entity_id: uuid.UUID,
     payload,
 ) -> PosDailySummaryRead:
-    """Typed cash + card daily sales without a POS photo — posts via shared confirm path."""
-    from app.features.pos.schema import ConfirmPosDailySummaryRequest, ManualDailySalesRequest
-
-    if not isinstance(payload, ManualDailySalesRequest):
-        payload = ManualDailySalesRequest.model_validate(payload)
-
-    _require_entity(session, entity_id)
-
-    if payload.cash_kurus == 0 and payload.card_kurus == 0:
-        raise PosDailySummaryConfirmError("at least one of cash or card must be positive")
-
-    total_kurus = payload.cash_kurus + payload.card_kurus
-
-    if _find_posted_summary_for_date(session, entity_id, payload.sales_date) is not None:
-        raise PosDailySummaryConfirmError(_duplicate_date_review_reason(payload.sales_date))
-
-    fingerprint = f"manual:{uuid.uuid4()}"
-    with entity_context(session, entity_id):
-        summary = PosDailySummary(
-            status=PosDailySummaryStatus.DRAFT,
-            file_fingerprint=fingerprint,
-            summary_date=payload.sales_date,
-            cash_kurus=payload.cash_kurus,
-            card_kurus=payload.card_kurus,
-            total_kurus=total_kurus,
-            z_report_kurus=payload.z_report_kurus,
-            extraction_payload={"source": "manual_daily_sales"},
-            review_reason=None,
-            money_account_id=payload.money_account_id,
-        )
-        session.add(summary)
-        session.commit()
-        session.refresh(summary)
-
-    confirm_payload = ConfirmPosDailySummaryRequest(
-        money_account_id=payload.money_account_id,
-        actor_id=payload.actor_id,
-        cash_kurus=payload.cash_kurus,
-        card_kurus=payload.card_kurus,
-        summary_date=payload.sales_date,
-        description=payload.description or "Manual daily sales",
-        z_report_kurus=payload.z_report_kurus,
+    from app.features.pos.daily_summary_post_intake import (
+        create_manual_daily_sales as _create,
     )
-    return confirm_pos_daily_summary_intake(session, entity_id, summary.id, confirm_payload)
+
+    return _create(session, entity_id, payload)
 
 
 def assert_sales_date_available(
     session: Session,
     entity_id: uuid.UUID,
     sales_date: date,
+    *,
+    cash_kurus: int | None = None,
+    card_kurus: int | None = None,
 ) -> None:
-    """Raise if a posted daily summary already exists for this date."""
-    if _find_posted_summary_for_date(session, entity_id, sales_date) is not None:
-        raise PosDailySummaryConfirmError(_duplicate_date_review_reason(sales_date))
+    from app.features.pos.daily_summary_post_intake import (
+        assert_sales_date_available as _assert,
+    )
+
+    _assert(
+        session,
+        entity_id,
+        sales_date,
+        cash_kurus=cash_kurus,
+        card_kurus=card_kurus,
+    )
 
 
 def validate_z_report_before_post(
@@ -655,81 +641,11 @@ def correct_pos_daily_summary_intake(
     summary_id: uuid.UUID,
     payload: CorrectPosDailySummaryRequest,
 ) -> PosDailySummaryRead:
-    """Correct a posted daily summary — void linked JEs and repost with new figures."""
-    from app.core.ledger.correction import (
-        PosDailySummaryCorrectionError,
-        correct_pos_daily_summary,
+    from app.features.pos.daily_summary_post_intake import (
+        correct_pos_daily_summary_intake as _correct,
     )
 
-    _require_entity(session, entity_id)
-    summary = _get_summary_row(session, entity_id, summary_id)
-    status = PosDailySummaryStatus(summary.status)
-
-    if status != PosDailySummaryStatus.POSTED:
-        raise PosDailySummaryImmutableError(
-            f"Summary status {status.value!r} cannot be corrected"
-        )
-
-    sales_date = payload.summary_date or summary.summary_date or date.today()
-    cash_kurus = (
-        payload.cash_kurus
-        if payload.cash_kurus is not None
-        else summary.confirmed_cash_kurus or summary.cash_kurus
-    )
-    card_kurus = (
-        payload.card_kurus
-        if payload.card_kurus is not None
-        else summary.confirmed_card_kurus or summary.card_kurus
-    )
-
-    if _find_posted_summary_for_date(
-        session, entity_id, sales_date, exclude_id=summary.id
-    ) is not None:
-        raise PosDailySummaryConfirmError(_duplicate_date_review_reason(sales_date))
-
-    effective_total = cash_kurus + card_kurus
-    if not math_valid(cash_kurus, card_kurus, effective_total):
-        raise PosDailySummaryConfirmError(
-            "cash + card must equal total — provide consistent amounts"
-        )
-
-    z_report_kurus, z_review = _resolve_z_report(
-        session, entity_id, summary, payload, card_kurus
-    )
-    if isinstance(z_review, _NeedsReview):
-        raise PosDailySummaryConfirmError(z_review.reason)
-
-    description = payload.description or "POS daily summary"
-
-    try:
-        result = correct_pos_daily_summary(
-            session,
-            entity_id,
-            summary,
-            money_account_id=payload.money_account_id,
-            cash_kurus=cash_kurus,
-            card_kurus=card_kurus,
-            summary_date=sales_date,
-            actor_id=payload.actor_id,
-            description=description,
-            z_report_kurus=z_report_kurus,
-            reason=payload.reason,
-            void_date=payload.void_date,
-            period_unlock_reason=payload.period_unlock_reason,
-        )
-    except PosDailySummaryCorrectionError as exc:
-        raise PosDailySummaryImmutableError(str(exc)) from exc
-    except PosDailySummaryPostError as exc:
-        raise PosDailySummaryConfirmError(str(exc)) from exc
-    except IntegrityError as exc:
-        session.rollback()
-        if "uq_pos_daily_summaries_entity_date_posted" in str(exc.orig):
-            raise PosDailySummaryConfirmError(
-                _duplicate_date_review_reason(sales_date)
-            ) from exc
-        raise
-
-    return _to_read(result.summary)
+    return _correct(session, entity_id, summary_id, payload)
 
 
 def void_pos_daily_summary_intake(

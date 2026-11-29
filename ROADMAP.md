@@ -24,10 +24,10 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | — (month salary refresh PR open) |
-| **Next up**              | Merge `v0.staff-payment-month-salary-refresh` |
-| **Last completed slice** | **Staff pay month/staff salary refresh** (`v0.staff-payment-month-salary-refresh`) |
-| **Last commit/tag**      | `v0.staff-payment-month-salary-refresh` (PR open) |
+| **Active slice**         | Unblock PR #3 (same-day cash/card) + PR #4 (Alembic) |
+| **Next up**              | Merge #3 (`099`), then #4 (`100`) |
+| **Last completed slice** | **Staff pay month salary refresh** on main; same-day cash/card ready after conflict resolve |
+| **Last commit/tag**      | `v0.staff-payment-month-salary-refresh` on main; `v0.same-day-cash-card-sales` on #3 |
 
 
 **FINANCIAL_AUDIT is now closed except F2.** F1 resolved; **F3 closed (close-time snapshot), F4 closed (year-end close), F5 closed (override), F6 mitigated (hint).** **F2 (no output VAT → P&L is not tax basis) remains the only substantive finding**, and is a deliberate deferral: these books are a management view, and the mali müşavir files from invoices. **Fixed assets / depreciation are knowingly absent** (owner decision 2026-07-27, DECISIONS.md) — a capital purchase is expensed, so a big-purchase month understates profit while cash stays correct.
@@ -62,6 +62,7 @@
 
 | Work                                                                             | Tag / commit                                      | Status         | Do **not** duplicate                                                                                                       |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Same-day cash + card sales (complementary sides; missing-side warn)              | `v0.same-day-cash-card-sales`                     | done           | Re-block second side for the day; drop per-side unique indexes; remove missing-side warnings |
 | Staff pay refresh period salary on month/staff change                            | `v0.staff-payment-month-salary-refresh`           | done           | Leave stale salary when switching Nov→Dec (or staff) after draft-persist |
 | Keep staff payment draft across date / month / staff                             | `v0.staff-payment-draft-persist`                  | done           | Wipe note/extra days/funding when payment date or employee changes while dialog stays open |
 | Transaction peek everywhere (subledgers + GL + notes)                            | `v0.transaction-peek-everywhere`                  | done           | Leave subledger rows Edit/Void-only; rebuild a second drawer |

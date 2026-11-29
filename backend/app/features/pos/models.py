@@ -99,11 +99,22 @@ class PosDailySummary(EntityScopedMixin, Base):
             name="uq_pos_daily_summaries_entity_fingerprint",
         ),
         Index(
-            "uq_pos_daily_summaries_entity_date_posted",
+            "uq_pos_daily_summaries_entity_date_posted_cash",
             "entity_id",
             "summary_date",
             unique=True,
-            postgresql_where=text("status = 'posted'"),
+            postgresql_where=text(
+                "status = 'posted' AND COALESCE(confirmed_cash_kurus, cash_kurus) > 0"
+            ),
+        ),
+        Index(
+            "uq_pos_daily_summaries_entity_date_posted_card",
+            "entity_id",
+            "summary_date",
+            unique=True,
+            postgresql_where=text(
+                "status = 'posted' AND COALESCE(confirmed_card_kurus, card_kurus) > 0"
+            ),
         ),
     )
 

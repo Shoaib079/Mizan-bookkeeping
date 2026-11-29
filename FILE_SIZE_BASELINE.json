@@ -42,7 +42,7 @@
   "backend/app/features/payables/supplier_activity.py": 453,
   "backend/app/features/period_locks/readiness.py": 430,
   "backend/app/features/pos/api.py": 491,
-  "backend/app/features/pos/daily_summary_service.py": 789,
+  "backend/app/features/pos/daily_summary_service.py": 705,
   "backend/app/features/pos/service.py": 717,
   "backend/app/features/reports/api.py": 512,
   "backend/app/features/reports/excel_export.py": 502,
