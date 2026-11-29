@@ -198,7 +198,7 @@ export function TransferForm({
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full"
           onClick={swapTransferDirection}
           disabled={!fromId || !toId || submitting}
