@@ -50,3 +50,15 @@ export function staffSalaryContextCashText(
   if (defaultCashMinor == null) return "";
   return formatCashPrefill(defaultCashMinor, isTry);
 }
+
+/** Full draft reset only on closed→open — never while the dialog stays open. */
+export function shouldInitStaffSalaryOpenSession(
+  sessionAlreadyActive: boolean,
+): boolean {
+  return !sessionAlreadyActive;
+}
+
+/** Prefill cash only when empty — never overwrite a typed draft. */
+export function shouldPrefillStaffSalaryCash(cashText: string): boolean {
+  return cashText.trim() === "";
+}

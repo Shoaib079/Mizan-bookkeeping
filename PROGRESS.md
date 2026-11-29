@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Apply-advance stamps pay periods (`v0.staff-period-advance-settle`) |
-| **Last tag** | `v0.staff-period-advance-settle` |
-| **Unpushed** | yes — `cursor/staff-advance-display-quiet-899d` (ZAI-13 UX) stacked on #6 |
-| **Active slice** | Staff stack merge (#5 → #6 → #8) |
-| **Next up** | Merge #5 into main, then #6, then #8 |
-| **Exact next action** | Owner merges PR #5, then #6, then #8 |
-| **Gate** | Verify |
+| **Last completed slice** | Keep staff payment draft across date/staff (`v0.staff-payment-draft-persist`) |
+| **Last tag** | `v0.staff-payment-draft-persist` (pending push) |
+| **Unpushed** | yes — `cursor/staff-payment-draft-persist-899d` |
+| **Active slice** | — |
+| **Next up** | Owner merges PR |
+| **Exact next action** | Await merge |
+| **Gate** | Done locally — PR open |
