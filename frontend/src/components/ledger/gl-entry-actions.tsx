@@ -88,7 +88,15 @@ export function GlEntryActions({ row, onGenericEdit, onSaved }: Props) {
     setBusy(true);
     try {
       const actions = await loadActions();
-      if (!actions.can_void || !actions.void_path || !entityId) return;
+      if (!actions.can_void || !actions.void_path || !entityId) {
+        // Same class as ghost Edit: Void rendered from the source table, then
+        // the capability check said no — credit notes / escapes must say so.
+        toast(
+          "This entry can't be voided from here. Open it from its own page.",
+          "warning",
+        );
+        return;
+      }
       setVoidPath(entityPath(entityId, actions.void_path));
       setVoidOpen(true);
     } finally {
@@ -100,7 +108,16 @@ export function GlEntryActions({ row, onGenericEdit, onSaved }: Props) {
     setBusy(true);
     try {
       const actions = await loadActions();
-      if (!actions.can_edit || !actions.edit) return;
+      if (!actions.can_edit || !actions.edit) {
+        // Invoice source shows Edit for ordinary bills; credit notes (iade)
+        // share that source with can_edit false. Silent return left a dead
+        // button on General ledger.
+        toast(
+          "This entry can't be edited from here. Void it and re-record if you need to change it.",
+          "warning",
+        );
+        return;
+      }
       const ctx = actions.edit.context;
       if (actions.edit.kind === "generic_ledger") {
         onGenericEdit();

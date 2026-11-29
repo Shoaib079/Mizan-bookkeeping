@@ -33,17 +33,37 @@ import { useSupplierBalances } from "@/lib/use-balance-map";
 import { supplierDirectoryBalanceLabel } from "@/lib/supplier-balance";
 import { cn } from "@/lib/utils";
 
+/** Hub payables omit settled suppliers — missing after a successful load is ₺0.
+ * Missing while loading / after a failed fetch must not look Settled. */
+function supplierDirectoryBalanceMinor(
+  balances: Map<string, number>,
+  supplierId: string,
+  opts: { loading: boolean; failed: boolean },
+): number | undefined {
+  if (opts.failed) return undefined;
+  if (balances.has(supplierId)) return balances.get(supplierId);
+  if (opts.loading) return undefined;
+  return 0;
+}
+
 function SupplierCardList({
   rows,
   balances,
+  balancesLoading,
+  balancesFailed,
 }: {
   rows: SupplierRow[];
   balances: Map<string, number>;
+  balancesLoading: boolean;
+  balancesFailed: boolean;
 }) {
   return (
     <MobileCardList>
       {rows.map((row) => {
-        const balance = balances.get(row.id) ?? 0;
+        const balance = supplierDirectoryBalanceMinor(balances, row.id, {
+          loading: balancesLoading,
+          failed: balancesFailed,
+        });
         return (
           <MobileCardRow
             key={row.id}
@@ -59,10 +79,11 @@ function SupplierCardList({
               <DirectoryBalanceCell
                 balanceMinor={balance}
                 party="supplier"
+                loading={balancesLoading && balance === undefined}
                 formatAbs={(abs) => formatTry(abs)}
                 className={cn(
-                  balance > 0 && "text-destructive",
-                  balance < 0 && "text-success",
+                  balance != null && balance > 0 && "text-destructive",
+                  balance != null && balance < 0 && "text-success",
                 )}
               />
             }
@@ -76,9 +97,13 @@ function SupplierCardList({
 function SupplierTable({
   rows,
   balances,
+  balancesLoading,
+  balancesFailed,
 }: {
   rows: SupplierRow[];
   balances: Map<string, number>;
+  balancesLoading: boolean;
+  balancesFailed: boolean;
 }) {
   return (
     <DataTable>
@@ -92,7 +117,10 @@ function SupplierTable({
       </DataTableHead>
       <DataTableBody>
         {rows.map((row) => {
-          const balance = balances.get(row.id) ?? 0;
+          const balance = supplierDirectoryBalanceMinor(balances, row.id, {
+            loading: balancesLoading,
+            failed: balancesFailed,
+          });
           return (
             <DataTableRow key={row.id} href={`/suppliers/${row.id}`}>
               <DataTableCell>
@@ -111,10 +139,11 @@ function SupplierTable({
                 <DirectoryBalanceCell
                   balanceMinor={balance}
                   party="supplier"
+                  loading={balancesLoading && balance === undefined}
                   formatAbs={(abs) => formatTry(abs)}
                   className={cn(
-                    balance > 0 && "text-destructive",
-                    balance < 0 && "text-success",
+                    balance != null && balance > 0 && "text-destructive",
+                    balance != null && balance < 0 && "text-success",
                   )}
                 />
               </DataTableCell>
@@ -229,7 +258,7 @@ export default function SuppliersPage() {
           : "Select a restaurant in the sidebar"
       }
       summary={
-        entityId && (
+        entityId && !balancesState.error ? (
           <EntityBalanceSticker
             label={supplierDirectoryBalanceLabel(balancesState.totalKurus)}
             caption="Across all suppliers — any month until paid."
@@ -237,7 +266,7 @@ export default function SuppliersPage() {
             format={balancesState.loading ? () => "…" : formatTry}
             className="sm:ml-0 sm:max-w-none"
           />
-        )
+        ) : undefined
       }
       skeletonColumns={4}
       isEmpty={Boolean(entityId) && items.length === 0}
@@ -253,10 +282,20 @@ export default function SuppliersPage() {
         />
       }
       table={sections((props) => (
-        <SupplierTable {...props} balances={balancesState.balances} />
+        <SupplierTable
+          {...props}
+          balances={balancesState.balances}
+          balancesLoading={balancesState.loading}
+          balancesFailed={Boolean(balancesState.error)}
+        />
       ))}
       mobile={sections((props) => (
-        <SupplierCardList {...props} balances={balancesState.balances} />
+        <SupplierCardList
+          {...props}
+          balances={balancesState.balances}
+          balancesLoading={balancesState.loading}
+          balancesFailed={Boolean(balancesState.error)}
+        />
       ))}
       pager={{ offset, pageSize, total, onOffsetChange: setOffset }}
     >

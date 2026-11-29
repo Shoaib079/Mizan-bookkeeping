@@ -2,6 +2,26 @@
 
 Bugs: symptom, root cause, fix, guarding test (see CURSOR_RULES.md §8).
 
+## 2026-11-29 — Cash / partner salary still stamped one dialog month (A2b)
+
+**Symptom:** Same family as apply-advance: paying in a later month cleared older owed on the books while `period_paid` absorbed the full amount into the dialog month (or left an older month “open”).
+
+**Root cause:** `post_period_salary_payment` / partner-funded cleared all `remaining_accrual` but tagged `SALARY_PAYMENT` with only the selected period. Extra-days accruals had no period either, so FIFO open-period remainders ignored them.
+
+**Fix:** Shared `allocate_settlement_across_periods` + `_persist_fifo_salary_settlement_rows` on cash and partner-funded paths; stamp `EXTRA_DAYS_ACCRUED` with the dialog period on period-pay; include period-tagged extra days in `open_period_remainders`.
+
+**Guarding tests:** `test_period_payment_fifo_clears_older_month_first` (`test_staff_period_payment_fifo.py`).
+
+## 2026-11-29 — Ghost Edit on GL credit notes + directory fake ₺0
+
+**Symptom:** General ledger showed Edit on supplier iade (credit note); tap did nothing. Supplier/customer directories showed Settled (₺0) while balances were still loading or after a failed fetch.
+
+**Root cause:** Invoice source paints Edit; credit notes share that source with `can_edit: false`, and `startEdit` returned silently. Directory cells used `balances.get(id) ?? 0` even when the map was empty from load/error.
+
+**Fix:** Toast when Edit/Void is refused after the capability check. Directory cells use loading/error → — (and omit the roll-up sticker on error); missing after a successful load still means settled ₺0.
+
+**Guarding tests:** `gl-entry-actions.render.test.tsx` (credit-note refuse toast), `gl-edit-kinds.test.ts` (source guard).
+
 ## 2026-11-29 — Pay salary month remaining stayed open after advance settle
 
 **Symptom:** Salary 34k, cash paid 22k, Salary owed / Net to pay 0,00, but month remaining still 12k; typing 12k showed “Extra becomes advance.” Owner: shouldn’t need last month’s story — what’s in front of me should be true.

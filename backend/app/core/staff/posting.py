@@ -999,6 +999,8 @@ def _accrue_extra_days_try_in_context(
     per_day_minor: int,
     description: str,
     actor_id: uuid.UUID,
+    period_year: int | None = None,
+    period_month: int | None = None,
 ) -> StaffLedgerEntry:
     """Accrue extra days to 2250 without committing — caller owns the transaction."""
     if extra_days <= 0:
@@ -1037,7 +1039,63 @@ def _accrue_extra_days_try_in_context(
         actor_id=actor_id,
         journal_entry_id=journal_entry.id,
         extra_days=extra_days,
+        period_year=period_year,
+        period_month=period_month,
     )
+
+
+def _persist_fifo_salary_settlement_rows(
+    session: Session,
+    *,
+    employee_id: uuid.UUID,
+    payment_date: date,
+    description: str,
+    actor_id: uuid.UUID,
+    journal_entry_id: uuid.UUID,
+    payable_cleared: int,
+    advance_applied_minor: int,
+) -> StaffLedgerEntry | None:
+    """Stamp SALARY_PAYMENT (+ ADVANCE_APPLIED) across open months FIFO."""
+    from app.core.staff.apply_advance_periods import allocate_settlement_across_periods
+
+    if payable_cleared <= 0:
+        return None
+    slices = allocate_settlement_across_periods(
+        session, employee_id, payable_cleared
+    )
+    staff_entry: StaffLedgerEntry | None = None
+    advance_left = advance_applied_minor
+    for period_year, period_month, slice_minor in slices:
+        payment_row = staff_ledger.persist_staff_ledger_entry(
+            session,
+            employee_id,
+            movement_date=payment_date,
+            movement_type=StaffMovementType.SALARY_PAYMENT,
+            amount_minor=-slice_minor,
+            description=description,
+            actor_id=actor_id,
+            journal_entry_id=journal_entry_id,
+            period_year=period_year,
+            period_month=period_month,
+        )
+        if staff_entry is None:
+            staff_entry = payment_row
+        if advance_left > 0:
+            take = min(advance_left, slice_minor)
+            staff_ledger.persist_staff_ledger_entry(
+                session,
+                employee_id,
+                movement_date=payment_date,
+                movement_type=StaffMovementType.ADVANCE_APPLIED,
+                amount_minor=take,
+                description=f"{description} — advance applied",
+                actor_id=actor_id,
+                journal_entry_id=journal_entry_id,
+                period_year=period_year,
+                period_month=period_month,
+            )
+            advance_left -= take
+    return staff_entry
 
 
 def post_period_salary_payment(
@@ -1104,6 +1162,8 @@ def post_period_salary_payment(
                     per_day_minor=per_day_minor,
                     description=extra_desc,
                     actor_id=actor_id,
+                    period_year=period_year,
+                    period_month=period_month,
                 )
             from app.core.staff.ledger_effective import effective_accrual_rows_for_period
 
@@ -1194,6 +1254,8 @@ def post_period_salary_payment(
                 per_day_minor=per_day_minor,
                 description=extra_desc,
                 actor_id=actor_id,
+                period_year=period_year,
+                period_month=period_month,
             )
 
         # Advances net automatically (owner decision 2026-07-13). Cash settles
@@ -1236,36 +1298,19 @@ def post_period_salary_payment(
         else:
             raise InvalidStaffPostingError("Nothing to post for this salary payment")
 
-        staff_entry: StaffLedgerEntry | None = None
-        if payable_cleared > 0:
-            staff_entry = staff_ledger.persist_staff_ledger_entry(
-                session,
-                employee_id,
-                movement_date=payment_date,
-                movement_type=StaffMovementType.SALARY_PAYMENT,
-                amount_minor=-payable_cleared,
-                description=description,
-                actor_id=actor_id,
-                journal_entry_id=journal_entry.id,
-                period_year=period_year,
-                period_month=period_month,
-            )
-            if advance_applied_minor > 0:
-                staff_ledger.persist_staff_ledger_entry(
-                    session,
-                    employee_id,
-                    movement_date=payment_date,
-                    movement_type=StaffMovementType.ADVANCE_APPLIED,
-                    amount_minor=advance_applied_minor,
-                    description=f"{description} — advance applied",
-                    actor_id=actor_id,
-                    journal_entry_id=journal_entry.id,
-                    period_year=period_year,
-                    period_month=period_month,
-                )
+        staff_entry = _persist_fifo_salary_settlement_rows(
+            session,
+            employee_id=employee_id,
+            payment_date=payment_date,
+            description=description,
+            actor_id=actor_id,
+            journal_entry_id=journal_entry.id,
+            payable_cleared=payable_cleared,
+            advance_applied_minor=advance_applied_minor,
+        )
 
         if excess_advance_minor > 0:
-            staff_ledger.persist_staff_ledger_entry(
+            excess_row = staff_ledger.persist_staff_ledger_entry(
                 session,
                 employee_id,
                 movement_date=payment_date,
@@ -1277,6 +1322,8 @@ def post_period_salary_payment(
                 period_year=period_year,
                 period_month=period_month,
             )
+            if staff_entry is None:
+                staff_entry = excess_row
 
         session.commit()
         session.refresh(journal_entry)

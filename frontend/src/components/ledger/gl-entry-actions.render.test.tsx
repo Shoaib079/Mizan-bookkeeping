@@ -366,18 +366,21 @@ describe("pressing Edit in the General ledger", () => {
     expect(String(toast.mock.calls[0][0])).toContain("something_new");
   });
 
-  it("opens no dialog at all when the entry cannot be edited", async () => {
+  it("says so when the entry cannot be edited (credit note / escape)", async () => {
+    // Invoice source still paints Edit; credit notes answer can_edit false.
+    // Silent return left a dead button on General ledger.
     apiFetch.mockResolvedValue({
       can_edit: false,
       can_void: true,
-      void_path: "ledger/entries/je-1/void",
+      void_path: "suppliers/s-1/credit-notes/je-1/void",
       edit: null,
     });
 
     renderRow("invoice");
     pressEdit();
 
-    await waitFor(() => expect(apiFetch).toHaveBeenCalled());
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(String(toast.mock.calls[0][0])).toMatch(/can't be edited/i);
     for (const c of CASES) expect(screen.queryByTestId(c.kind)).toBeNull();
   });
 });

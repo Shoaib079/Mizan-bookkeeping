@@ -8,6 +8,8 @@ Every change in plain English, dated (see CURSOR_RULES.md §8).
 
 ## 2026-11-29
 
+- **Truth / edit fixes (cash FIFO + GL credit-note toast + directory dashes).** Cash and partner-funded period salary stamp settlement across open months (FIFO), same shape as apply-advance; period-pay stamps extra days onto the dialog month. GL Edit/Void toasts when the capability check refuses (credit notes). Supplier/customer directories show — while balances load or fail instead of fake Settled ₺0.
+
 - **Apply-advance stamps pay periods (`v0.staff-period-advance-settle`).** Auto-settle / apply-advance attributes settlement to open months (FIFO) so Pay salary month remaining / already paid match Salary owed after an advance clears the rest. Extra-days-only leftover stays untagged.
 
 - **Transaction peek everywhere (`v0.transaction-peek-everywhere`).** Clicking a posted row on staff / partner / customer / FX wallet / expenses / supplier activity / general ledger opens the same TransactionPeek drawer as Recent transactions — note, related notes (expense notes, invoice/dekont ref), journal lines with account labels, correction chain, Open in flow. New `GET /entities/{id}/ledger/entries/{entry_id}` for subledger peeks. Vitest guards + pytest for peek payload.

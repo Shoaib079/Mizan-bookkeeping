@@ -1,8 +1,7 @@
-"""Attribute apply-advance amounts to open pay periods (FIFO).
+"""Attribute salary settlements to open pay periods (FIFO).
 
-Auto-settle used to post SALARY_PAYMENT / ADVANCE_APPLIED with no period tags.
-Pay salary then showed month remaining > 0 after the books were already
-settled — owner saw 12k still due when Salary owed was 0.
+Used by apply-advance and by cash/partner-funded period payments so
+period_paid / month remaining match total owed after a multi-month clear.
 """
 
 from __future__ import annotations
@@ -17,6 +16,26 @@ from app.core.staff.models import StaffLedgerEntry
 from app.core.staff.types import StaffMovementType
 
 
+def _period_extra_days_accrued_minor(
+    session: Session, employee_id: uuid.UUID, *, period_year: int, period_month: int
+) -> int:
+    from app.core.ledger.subledger_display import load_journals_for_rows
+    from app.core.staff.ledger_effective import effective_amount_minor
+
+    rows = session.scalars(
+        select(StaffLedgerEntry).where(
+            StaffLedgerEntry.employee_id == employee_id,
+            StaffLedgerEntry.movement_type == StaffMovementType.EXTRA_DAYS_ACCRUED,
+            StaffLedgerEntry.period_year == period_year,
+            StaffLedgerEntry.period_month == period_month,
+        )
+    ).all()
+    if not rows:
+        return 0
+    journals = load_journals_for_rows(session, [r.journal_entry_id for r in rows])
+    return sum(effective_amount_minor(session, row, journals=journals) for row in rows)
+
+
 def open_period_remainders(
     session: Session, employee_id: uuid.UUID
 ) -> list[tuple[int, int, int]]:
@@ -28,7 +47,12 @@ def open_period_remainders(
         )
         .where(
             StaffLedgerEntry.employee_id == employee_id,
-            StaffLedgerEntry.movement_type == StaffMovementType.SALARY_ACCRUED,
+            StaffLedgerEntry.movement_type.in_(
+                (
+                    StaffMovementType.SALARY_ACCRUED,
+                    StaffMovementType.EXTRA_DAYS_ACCRUED,
+                )
+            ),
             StaffLedgerEntry.period_year.is_not(None),
             StaffLedgerEntry.period_month.is_not(None),
         )
@@ -40,29 +64,32 @@ def open_period_remainders(
         accrued = period_accrued_minor(
             session, employee_id, period_year=year, period_month=month
         )
+        extra = _period_extra_days_accrued_minor(
+            session, employee_id, period_year=year, period_month=month
+        )
         paid = period_paid_minor(
             session, employee_id, period_year=year, period_month=month
         )
-        remaining = max(0, accrued - paid)
+        remaining = max(0, accrued + extra - paid)
         if remaining > 0:
             remainders.append((year, month, remaining))
     remainders.sort(key=lambda row: (row[0], row[1]))
     return remainders
 
 
-def allocate_apply_across_periods(
+def allocate_settlement_across_periods(
     session: Session,
     employee_id: uuid.UUID,
-    apply_minor: int,
+    amount_minor: int,
 ) -> list[tuple[int | None, int | None, int]]:
-    """Split apply_minor into (period_year, period_month, amount) slices.
+    """Split amount_minor into (period_year, period_month, amount) slices.
 
     Period-tagged first (FIFO). Leftover (extra-days / unperiodized owed) keeps
     null period so remaining_accrual still clears without inventing a month.
     """
-    if apply_minor <= 0:
+    if amount_minor <= 0:
         return []
-    left = apply_minor
+    left = amount_minor
     slices: list[tuple[int | None, int | None, int]] = []
     for year, month, remaining in open_period_remainders(session, employee_id):
         if left <= 0:
@@ -75,3 +102,7 @@ def allocate_apply_across_periods(
     if left > 0:
         slices.append((None, None, left))
     return slices
+
+
+# Back-compat name used by apply-advance.
+allocate_apply_across_periods = allocate_settlement_across_periods
