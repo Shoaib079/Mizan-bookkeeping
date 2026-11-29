@@ -21,10 +21,10 @@
 | Field | Value |
 |-------|-------|
 | **Phase** | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Last completed slice** | Same-day cash + card sales (`v0.same-day-cash-card-sales`) |
-| **Last tag** | `v0.same-day-cash-card-sales` |
-| **Unpushed** | no — PR https://github.com/Shoaib079/Mizan-bookkeeping/pull/3 |
-| **Active slice** | — |
-| **Next up** | Optional: full-screen command search |
-| **Exact next action** | Owner decide next UX slice |
-| **Gate** | Idle |
+| **Last completed slice** | Staff pay month salary refresh on main; same-day cash/card PR #3 conflict-resolved |
+| **Last tag** | `v0.staff-payment-month-salary-refresh` / `v0.same-day-cash-card-sales` |
+| **Unpushed** | yes — PR #3 branch after main merge |
+| **Active slice** | Unblock PR #3 + #4 Alembic 099 |
+| **Next up** | Owner merges #3 then #4 (100 after 099) |
+| **Exact next action** | Push #3; retarget #4 migration |
+| **Gate** | Verify |

@@ -1,3 +1,11 @@
+## 2026-11-29 — Apply-advance stamps open pay periods (FIFO)
+
+**Choice:** `post_apply_advance` (including auto-settle after staff writes) attributes its `SALARY_PAYMENT` / `ADVANCE_APPLIED` rows to open months oldest-first. Leftover against unperiodized owed (e.g. extra days) stays untagged.
+
+**Why:** Without period tags, Pay salary showed month remaining > 0 after books were settled (Salary owed 0) — owner typed the false remainder and it previewed as a new advance.
+
+**Rejected:** Redefining Salary owed = month remaining (would invite double cash pay). Counting `ADVANCE_APPLIED` in `period_paid` (would double-count payment-time apply).
+
 ## 2026-11-28 — Same-day cash + card sales sides (owner product ask)
 
 **Choice:** A business day may have **one posted cash side and one posted card side** for POS / manual daily sales. They may be recorded in separate posts (cash-only then card-only, or vice versa). A second post of a side that already has amount > 0 is blocked. Soft warning when the other side is still missing — never blocks. Correct / void paths unchanged (no new edit-after-post).

@@ -24,10 +24,10 @@
 | Field                    | Value                                                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | **Active phase**         | Phase 13 — Post-launch UX & insights (app is LIVE) |
-| **Active slice**         | *(none)* |
-| **Next up**              | Optional: full-screen command search |
-| **Last completed slice** | **Same-day cash + card sales** (`v0.same-day-cash-card-sales`) |
-| **Last commit/tag**      | `v0.same-day-cash-card-sales` |
+| **Active slice**         | Unblock PR #3 (same-day cash/card) + PR #4 (Alembic) |
+| **Next up**              | Merge #3 (`099`), then #4 (`100`) |
+| **Last completed slice** | **Staff pay month salary refresh** on main; same-day cash/card ready after conflict resolve |
+| **Last commit/tag**      | `v0.staff-payment-month-salary-refresh` on main; `v0.same-day-cash-card-sales` on #3 |
 
 
 **FINANCIAL_AUDIT is now closed except F2.** F1 resolved; **F3 closed (close-time snapshot), F4 closed (year-end close), F5 closed (override), F6 mitigated (hint).** **F2 (no output VAT → P&L is not tax basis) remains the only substantive finding**, and is a deliberate deferral: these books are a management view, and the mali müşavir files from invoices. **Fixed assets / depreciation are knowingly absent** (owner decision 2026-07-27, DECISIONS.md) — a capital purchase is expensed, so a big-purchase month understates profit while cash stays correct.
@@ -63,7 +63,11 @@
 | Work                                                                             | Tag / commit                                      | Status         | Do **not** duplicate                                                                                                       |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Same-day cash + card sales (complementary sides; missing-side warn)              | `v0.same-day-cash-card-sales`                     | done           | Re-block second side for the day; drop per-side unique indexes; remove missing-side warnings |
+| Staff pay refresh period salary on month/staff change                            | `v0.staff-payment-month-salary-refresh`           | done           | Leave stale salary when switching Nov→Dec (or staff) after draft-persist |
+| Keep staff payment draft across date / month / staff                             | `v0.staff-payment-draft-persist`                  | done           | Wipe note/extra days/funding when payment date or employee changes while dialog stays open |
+| Transaction peek everywhere (subledgers + GL + notes)                            | `v0.transaction-peek-everywhere`                  | done           | Leave subledger rows Edit/Void-only; rebuild a second drawer |
 | Prominent tabs & filter chips (segment track on all section pages)               | `v0.prominent-tabs`                               | done           | Restore underline SectionTabs; tiny FilterChips; hand-roll delivery/payment pickers |
+| Apply-advance stamps open pay periods (FIFO)                                     | `v0.staff-period-advance-settle`                  | done           | Leave apply-advance untagged so month remaining stays open after settle |
 | Delete restaurant on Backups tab only                                            | `v0.settings-delete-on-backups`                   | done           | Show Delete restaurant under every Settings tab again |
 | Banking hub drop New transfer (stickers only on overview)                        | `v0.banking-hub-no-new-transfer`                  | done           | Put New transfer primary back on Account overview hub |
 | Banking hub stickers (no tab bar; Transfers sticker)                             | `v0.banking-hub-stickers`                         | done           | Re-add Accounts/Transfers/Cash drawer tabs; drop Transfers hub tile |
@@ -1962,6 +1966,7 @@ Ordered from the 2026-08-20 read-only audits (A = detail pages, B = Excel/PDF). 
 
 | Date       | Slice                                           | Commit/tag                                             | Summary                                                                                                                                                                                                                                                       |
 | ---------- | ----------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-29 | Apply-advance stamps pay periods                    | `v0.staff-period-advance-settle`             | FIFO period tags on apply-advance so month remaining clears with Salary owed |
 | 2026-09-05 | Delete restaurant on Backups only                   | `v0.settings-delete-on-backups`               | Delete this restaurant only on Backups tab |
 | 2026-09-05 | Banking hub drop New transfer                       | `v0.banking-hub-no-new-transfer`              | Remove hub New transfer button/dialog; Transfers sticker only |
 | 2026-09-05 | Banking hub stickers                                | `v0.banking-hub-stickers`                     | Collapse banking tabs; Transfers hub sticker; cash/transfer titles restored |

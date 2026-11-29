@@ -3,6 +3,7 @@
 /** Account transfer — Phase 9 Slice 4. */
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ArrowUpDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -15,9 +16,10 @@ import { apiFetch } from "@/lib/api";
 import { useSubmitIdempotency } from "@/lib/use-submit-idempotency";
 import { useToast } from "@/lib/toast";
 import {
-  filterTransferMoneyAccounts,
+  cashHomeReferenceAccount,
   formatMoneyAccountOptionLabel,
-  loadBankAndCashAccounts,
+  loadCashAccounts,
+  mainTillAccount,
   type MoneyAccountOption,
 } from "@/lib/load-money-accounts";
 import { useEntity } from "@/lib/entity-context";
@@ -58,17 +60,26 @@ export function TransferForm({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  function swapTransferDirection() {
+    setFromId(toId);
+    setToId(fromId);
+  }
+
   const loadAccounts = useCallback(async () => {
     if (!entityId) return;
-    // Cash + bank only — FX wallets and credit cards are not transfer endpoints.
-    const items = filterTransferMoneyAccounts(
-      await loadBankAndCashAccounts(entityId),
-    );
-    setAccounts(items);
+    // Record transfer is cash-drawer only; bank transfers are statement-driven.
+    const items = await loadCashAccounts(entityId);
+    const mainCash = mainTillAccount(items);
+    const homeCash = cashHomeReferenceAccount(items);
+    const pair =
+      mainCash && homeCash && mainCash.id !== homeCash.id
+        ? [mainCash, homeCash]
+        : items;
+    setAccounts(pair);
     if (defaultFromId) setFromId(defaultFromId);
-    else if (items[0]) setFromId(items[0].id);
+    else if (pair[0]) setFromId(pair[0].id);
     if (defaultToId) setToId(defaultToId);
-    else if (items[1]) setToId(items[1].id);
+    else if (pair[1]) setToId(pair[1].id);
   }, [entityId, defaultFromId, defaultToId]);
 
   useEffect(() => {
@@ -172,6 +183,17 @@ export function TransferForm({
             placeholder="From account…"
           />
         </div>
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={swapTransferDirection}
+          disabled={!fromId || !toId || submitting}
+          title="Swap from and to accounts"
+        >
+          <ArrowUpDown className="mr-2 size-4" />
+          Swap direction
+        </Button>
         <div>
           <Label htmlFor="xfer-to">To</Label>
           <Combobox

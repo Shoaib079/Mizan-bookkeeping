@@ -23,9 +23,11 @@ import {
   type SalaryPeriodStatus,
 } from "@/lib/staff-salary";
 import {
-  staffSalaryContextCashText,
+  shouldInitStaffSalaryOpenSession,
+  shouldPrefillStaffSalaryCash,
   staffSalaryInitialCashText,
   staffSalaryOpenPeriod,
+  staffSalaryPeriodAmountResetOnContextChange,
   staffSalaryPeriodFromIso,
 } from "@/lib/staff-salary-payment-open";
 import {
@@ -94,6 +96,8 @@ export function useStaffSalaryPayment(args: StaffSalaryPaymentArgs) {
   const [error, setError] = useState<string | null>(null);
   const loadedContextRef = useRef("");
   const cashPrefillRef = useRef("");
+  /** True while this dialog open session has already done its one-shot reset. */
+  const openSessionRef = useRef(false);
 
   const confirming = confirmingProp || submitting;
   const dialogOpen =
@@ -174,19 +178,21 @@ export function useStaffSalaryPayment(args: StaffSalaryPaymentArgs) {
         setSalaryText(formatCashPrefill(data.period_salary_minor, isTry));
       }
       const prefillKey = `${employeeId}:${year}:${month}`;
-      if (
-        defaultCashMinor == null &&
-        !lockCashAmount &&
-        cashPrefillRef.current !== prefillKey
-      ) {
+      if (cashPrefillRef.current !== prefillKey) {
         cashPrefillRef.current = prefillKey;
-        const owed = data.total_owed_minor ?? data.period_remaining_minor;
-        setCashText(
-          formatCashPrefill(
-            netToPayMinor(owed, data.outstanding_advance_minor),
-            isTry,
-          ),
-        );
+        if (
+          defaultCashMinor == null &&
+          !lockCashAmount &&
+          shouldPrefillStaffSalaryCash(cashText)
+        ) {
+          const owed = data.total_owed_minor ?? data.period_remaining_minor;
+          setCashText(
+            formatCashPrefill(
+              netToPayMinor(owed, data.outstanding_advance_minor),
+              isTry,
+            ),
+          );
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load period");
@@ -195,12 +201,18 @@ export function useStaffSalaryPayment(args: StaffSalaryPaymentArgs) {
       setLoading(false);
     }
   }, [
-    defaultCashMinor, employeeId, entityId, isTry, lockCashAmount, open,
-    periodMonth, periodYear, salaryMinor, salaryText,
+    cashText, defaultCashMinor, employeeId, entityId, isTry, lockCashAmount,
+    open, periodMonth, periodYear, salaryMinor, salaryText,
   ]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      openSessionRef.current = false;
+      return;
+    }
+    // paymentDate / staff can change while open — do not wipe typed draft.
+    if (!shouldInitStaffSalaryOpenSession(openSessionRef.current)) return;
+    openSessionRef.current = true;
     submitIdempotency.resetSubmit();
     const opened = staffSalaryOpenPeriod({ hidePaymentDate, paymentDate });
     if (opened) {
@@ -255,15 +267,21 @@ export function useStaffSalaryPayment(args: StaffSalaryPaymentArgs) {
     const contextKey = `${employeeId}:${payCurrency}:${year}:${month}`;
     if (loadedContextRef.current === contextKey) return;
     loadedContextRef.current = contextKey;
+    // New month/staff → show that period's salary + net-to-pay. Keep note,
+    // extra days, and funding picks (those are not period-derived).
+    const reset = staffSalaryPeriodAmountResetOnContextChange({
+      defaultCashMinor,
+      lockCashAmount,
+    });
     cashPrefillRef.current = "";
-    setSalaryText("");
-    setCashText(staffSalaryContextCashText(defaultCashMinor, isTry));
-    setExtraDaysText("");
-    setExtraDayRateText("");
+    if (reset.clearSalary) setSalaryText("");
+    if (reset.clearCash) setCashText("");
     setStatus(null);
-    setTryCostText("");
     setError(null);
-  }, [employeeId, payCurrency, periodYear, periodMonth, open, defaultCashMinor, isTry]);
+  }, [
+    defaultCashMinor, employeeId, lockCashAmount, open, payCurrency,
+    periodMonth, periodYear,
+  ]);
 
   useEffect(() => {
     if (!open) return;

@@ -172,6 +172,15 @@ describe("General ledger edit kinds", () => {
     expect(source.slice(source.indexOf("if (!target)"))).toContain("toast(");
   });
 
+  it("says something when the backend refuses Edit (credit note escape)", () => {
+    // Invoice source paints Edit; credit notes answer can_edit false. The
+    // old arm was bare `return` — same dead-button class as unknown kinds.
+    const source = sourceDeclaring("GlEntryActions");
+    const refuse = source.slice(source.indexOf("if (!actions.can_edit"));
+    expect(refuse).toContain("toast(");
+    expect(refuse).toMatch(/can't be edited/i);
+  });
+
   it("still delegates the kinds it claims to delegate", () => {
     // Otherwise HANDLED_BY_DELEGATION becomes a way to mark a kind handled by
     // writing its name in a list.

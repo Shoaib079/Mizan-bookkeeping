@@ -1,7 +1,8 @@
 import { formatFxNative } from "@/lib/fx-money";
 import { formatTrDate, formatTry } from "@/lib/money";
 import { allocationRowLabel } from "@/lib/partner-ledger-view";
-import { partnerMovementLabels, staffMovementLabels } from "@/lib/subledger-labels";
+import { partnerMovementLabels } from "@/lib/subledger-labels";
+import { staffDisplayTypeLabel } from "@/lib/staff-ledger-labels";
 import { ledgerRowSourceLabel } from "@/lib/transaction-registry";
 import { formatVoidConfirmDetail } from "@/lib/void-confirm-summary";
 
@@ -20,8 +21,7 @@ export function staffMovementTypeLabel(
   movementType: string,
   isAdvanceOffset: boolean,
 ): string {
-  if (isAdvanceOffset) return "Advance applied";
-  return staffMovementLabels[movementType] ?? movementType;
+  return staffDisplayTypeLabel(movementType, isAdvanceOffset);
 }
 
 export function fxMovementTypeLabel(movementType: string): string {

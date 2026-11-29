@@ -54,6 +54,9 @@ export type PeekEntry = {
   reversed_by_entry_id?: string | null;
   amends_entry_id?: string | null;
   amended_by_entry_id?: string | null;
+  /** Form "Note" / description shown as its own section when present. */
+  relatedNote?: string | null;
+  relatedNoteLabel?: string;
 };
 
 type PeekContextValue = {
@@ -177,7 +180,7 @@ export function TransactionPeekProvider({
                 </p>
               )}
               <p className="mt-1 text-sm text-muted-foreground">
-                {entry.description} · {formatTrDate(entry.entry_date)}
+                {formatTrDate(entry.entry_date)}
               </p>
               {entry.status && (
                 <div className="mt-2">
@@ -187,6 +190,26 @@ export function TransactionPeekProvider({
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+              {entry.description.trim() ? (
+                <section>
+                  <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Note
+                  </h3>
+                  <p className="text-sm whitespace-pre-wrap">{entry.description}</p>
+                </section>
+              ) : null}
+
+              {entry.relatedNote?.trim() ? (
+                <section>
+                  <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    {entry.relatedNoteLabel?.trim() || "Notes"}
+                  </h3>
+                  <p className="text-sm whitespace-pre-wrap">
+                    {entry.relatedNote}
+                  </p>
+                </section>
+              ) : null}
+
               {entry.lines && entry.lines.length > 0 && (
                 <section>
                   <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">

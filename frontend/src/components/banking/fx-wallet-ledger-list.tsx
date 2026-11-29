@@ -3,6 +3,7 @@
 /** FX wallet ledger — desktop table / phone cards. */
 
 import { EditedBadge } from "@/components/ledger/corrected-badge";
+import { PeekActionsStop } from "@/components/ledger/peek-actions-stop";
 import { SubledgerRowActions } from "@/components/ledger/subledger-row-actions";
 import {
   DataTable,
@@ -28,6 +29,8 @@ import {
   moneyLeadingIcon,
 } from "@/lib/mobile-ledger-card";
 import { formatTrDate, formatTry } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { useOpenJournalPeek } from "@/lib/use-open-journal-peek";
 
 type VoidTarget = {
   journal_entry_id: string;
@@ -136,6 +139,13 @@ export function FxWalletLedgerList({
   onCorrectSpend,
   onVoid,
 }: Props) {
+  const { openJournalPeek } = useOpenJournalPeek();
+
+  const openRow = (row: FxLedgerEntryRead) => {
+    if (!row.journal_entry_id) return;
+    void openJournalPeek({ journalEntryId: row.journal_entry_id });
+  };
+
   if (isMobile) {
     return (
       <MobileCardList>
@@ -146,6 +156,9 @@ export function FxWalletLedgerList({
             <MobileCardRow
               key={row.id}
               title={row.description}
+              onClick={
+                row.journal_entry_id ? () => openRow(row) : undefined
+              }
               meta={
                 <>
                   <span>{row.movement_type}</span>
@@ -161,13 +174,15 @@ export function FxWalletLedgerList({
               amountClassName={moneyAmountClassName(signed)}
               leadingIcon={moneyLeadingIcon(signed)}
               trailing={
-                <FxRowActions
-                  row={row}
-                  currency={currency}
-                  onCorrectPurchase={onCorrectPurchase}
-                  onCorrectSpend={onCorrectSpend}
-                  onVoid={onVoid}
-                />
+                <PeekActionsStop>
+                  <FxRowActions
+                    row={row}
+                    currency={currency}
+                    onCorrectPurchase={onCorrectPurchase}
+                    onCorrectSpend={onCorrectSpend}
+                    onVoid={onVoid}
+                  />
+                </PeekActionsStop>
               }
             />
           );
@@ -192,7 +207,13 @@ export function FxWalletLedgerList({
         {rows.map((row) => (
           <DataTableRow
             key={row.id}
-            className={subledgerRowClassName(row.display_kind)}
+            className={cn(
+              subledgerRowClassName(row.display_kind),
+              row.journal_entry_id && "cursor-pointer",
+            )}
+            onClick={
+              row.journal_entry_id ? () => openRow(row) : undefined
+            }
           >
             <DataTableCell>{formatTrDate(row.movement_date)}</DataTableCell>
             <DataTableCell>{row.movement_type}</DataTableCell>
@@ -211,13 +232,15 @@ export function FxWalletLedgerList({
               {formatTry(row.try_cost_kurus)}
             </DataTableCell>
             <DataTableCell align="right">
-              <FxRowActions
-                row={row}
-                currency={currency}
-                onCorrectPurchase={onCorrectPurchase}
-                onCorrectSpend={onCorrectSpend}
-                onVoid={onVoid}
-              />
+              <PeekActionsStop>
+                <FxRowActions
+                  row={row}
+                  currency={currency}
+                  onCorrectPurchase={onCorrectPurchase}
+                  onCorrectSpend={onCorrectSpend}
+                  onVoid={onVoid}
+                />
+              </PeekActionsStop>
             </DataTableCell>
           </DataTableRow>
         ))}
